@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Poker Challenge Cloud</title>
   <script>
-    ['cdn.jsdelivr.net/npm/chart.js', 'accounts.google.com/gsi/client'].forEach(u => {
+    ['cdn.jsdelivr.net/npm/chart.js', 'https://google.com'].forEach(u => {
       const s = document.createElement('script');
       s.src = 'https://' + u;
       document.head.appendChild(s);
@@ -52,9 +52,9 @@
     .pos-btn.active { background: var(--accent); color: #000; border-color: var(--accent); }
     .range-layout { display: grid; grid-template-columns: minmax(280px, 460px) 1fr; gap: 18px; align-items: start; }
     .range-grid { display: grid; grid-template-columns: repeat(13, 1fr); gap: 2px; background: #0f172a; padding: 4px; border-radius: 8px; border: 1px solid #334155; user-select: none; }
-    .hand-cell { aspect-ratio: 1; display: flex; align-items: center; justify-content: center; font-size: 0.72rem; font-weight: 700; border-radius: 3px; cursor: pointer; background: #1e293b; color: #64748b; transition: transform 0.08s; }
+    .hand-cell { aspect-ratio: 1; display: flex; align-items: center; justify-content: center; font-size: 0.72rem; font-weight: 700; border-radius: 3px; cursor: pointer; background: #1e293b; color: #64748b; transition: transform 0.08s; position: relative; flex-direction: column; line-height: 1; }
     .hand-cell:hover { transform: scale(1.12); z-index: 2; box-shadow: 0 0 6px rgba(0,0,0,0.8); }
-      .act-raise   { background: #ef4444; color: #fff; }
+    .act-raise   { background: #ef4444; color: #fff; }
     .act-push    { background: #b91c1c; color: #fff; }
     .act-3bcall  { background: #10b981; color: #000; }
     .act-3bfold  { background: #f59e0b; color: #000; }
@@ -78,12 +78,10 @@
     .sizing-badge { display: inline-block; background: rgba(56, 189, 248, 0.15); border: 1px solid #38bdf8; color: #38bdf8; padding: 3px 8px; border-radius: 5px; font-size: 0.78rem; font-weight: bold; margin-top: 6px; }
     .rng-box { display: flex; align-items: center; justify-content: space-between; background: #0f172a; border: 1px solid #475569; padding: 8px 12px; border-radius: 8px; margin-bottom: 10px; gap: 10px; }
     .rng-num { font-size: 1.5rem; font-weight: 900; font-family: monospace; color: #38bdf8; min-width: 48px; text-align: center; background: #1e293b; padding: 4px 10px; border-radius: 6px; border: 1px solid #334155; }
-    .hand-cell { position: relative; flex-direction: column; line-height: 1; }
     .freq-tag { font-size: 0.52rem; font-weight: 700; opacity: 0.95; margin-top: 1px; }
     @media (max-width: 768px) { .range-layout { grid-template-columns: 1fr; } .hand-cell { font-size: 0.62rem; } }
     @media (max-width: 600px) { .grid { grid-template-columns: 1fr 1fr; } .stat-val { font-size: 1.2rem; } .chart-box { height: 260px; } }
   </style>
-
 </head>
 <body>
   <!-- PANTALLA 1: LOGIN CON GOOGLE -->
@@ -111,7 +109,6 @@
       <button type="submit" class="btn-main" id="btnCrearDb">Crear mi Base de Datos en Drive</button>
     </form>
   </div>
-
   <!-- PANTALLA 3: DASHBOARD PRINCIPAL -->
   <div id="appContent" class="container hidden">
     <div class="header">
@@ -209,7 +206,6 @@
           <option value="25">25%</option>
         </select>
       </div>
-
       <div class="range-layout">
         <div id="rangeGrid" class="range-grid"></div>
         <div>
@@ -224,7 +220,6 @@
         </div>
       </div>
     </div>
-
 
     <div class="card"><div class="chart-box"><canvas id="bankrollChart"></canvas></div></div>
 
@@ -252,13 +247,13 @@
       <canvas id="floatingChart" height="165"></canvas>
     </div>
   </div>
+
   <script>
-        const CLIENT_ID = '685408865494-d3fccclm9en7r9iibm50vvh7irh30ip7' + '.apps.googleusercontent.com';
+    const CLIENT_ID = '685408865494-d3fccclm9en7r9iibm50vvh7irh30ip7' + '.apps.googleusercontent.com';
     const SCOPES = 'https://' + 'www.googleapis' + '.com/auth/drive.file';
     const DB_FILENAME = 'Poker_Challenge_App_DB';
     const DRIVE_API = 'https://' + 'www.googleapis' + '.com/drive/v3/files';
     const SHEETS_API = 'https://' + 'sheets.googleapis' + '.com/v4/spreadsheets';
-
 
     let tokenClient = null;
     let accessToken = localStorage.getItem('google_access_token') || '';
@@ -346,8 +341,7 @@
         if (searchRes.files && searchRes.files.length > 0) {
           spreadsheetId = searchRes.files[0].id;
           localStorage.setItem('poker_sheet_id', spreadsheetId);
-         document.getElementById('linkSheetDrive').href = 'https://' + 'docs.google' + '.com/spreadsheets/d/' + spreadsheetId + '/edit';
-
+          document.getElementById('linkSheetDrive').href = 'https://' + 'docs.google' + '.com/spreadsheets/d/' + spreadsheetId + '/edit';
           await cargarDatosDesdeSheet();
         } else {
           document.getElementById('loginScreen').classList.add('hidden');
@@ -357,7 +351,6 @@
         document.getElementById('loginStatus').innerText = '❌ Error conectando con Drive: ' + err.message;
       }
     }
-
     document.getElementById('setupForm').addEventListener('submit', async (e) => {
       e.preventDefault();
       const btn = document.getElementById('btnCrearDb');
@@ -381,8 +374,7 @@
 
         spreadsheetId = createRes.spreadsheetId;
         localStorage.setItem('poker_sheet_id', spreadsheetId);
-       document.getElementById('linkSheetDrive').href = 'https://' + 'docs.google' + '.com/spreadsheets/d/' + spreadsheetId + '/edit';
-
+        document.getElementById('linkSheetDrive').href = 'https://' + 'docs.google' + '.com/spreadsheets/d/' + spreadsheetId + '/edit';
 
         await apiFetch(`${SHEETS_API}/${spreadsheetId}/values:batchUpdate`, {
           method: 'POST',
@@ -417,7 +409,8 @@
         btn.innerText = 'Crear mi Base de Datos en Drive';
       }
     });
-        async function cargarDatosDesdeSheet() {
+
+    async function cargarDatosDesdeSheet() {
       const res = await apiFetch(`${SHEETS_API}/${spreadsheetId}/values:batchGet?ranges=Config!A2:B10&ranges=Sesiones!A2:M1000`);
       const ranges = res.valueRanges || [];
       const cfgRows = (ranges[0] && ranges[0].values) || [];
@@ -519,8 +512,6 @@
       renderGrafico(labels, dataBanca, dataCajas);
       dibujarEstiloPT4(sesiones);
     }
-
-
     async function editarMeta() {
       const entrada = prompt('Ingresá el nuevo monto de la Meta Challenge ($):', META_BANCA);
       if (!entrada) return;
@@ -541,6 +532,7 @@
         document.getElementById('metaBanca').innerText = '$' + META_BANCA.toLocaleString('es-AR');
       }
     }
+
     document.getElementById('sessionForm').addEventListener('submit', async (e) => {
       e.preventDefault();
       const btn = document.getElementById('btnGuardar');
@@ -714,9 +706,9 @@
         }
       });
     }
-        /* --- MATRIZ PREFLOP AVANZADA CON FRECUENCIAS, 3BET/4BET PLAN Y RANDOMIZER --- */
+    /* --- MATRIZ PREFLOP AVANZADA CON FRECUENCIAS, 3BET/4BET PLAN Y RANDOMIZER --- */
     const RANKS = ['A','K','Q','J','T','9','8','7','6','5','4','3','2'];
-    let spotActual = 'BB_VS_EP';
+    let spotActual = 'SB_3B_EP';
     let modoEdicionRango = false;
     let pincelActual = 'push';
 
@@ -761,9 +753,14 @@
         { id: 'BTN_3B_CO', label: '3B vs CO', full: true },
         { id: 'BTN_VS_SB', label: '4B vs SB' }, { id: 'BTN_VS_BB', label: '4B vs BB' }
       ]},
-      { grupo: 'SB & BB VS POSICIONES', tipo: 'pos', items: [
-        { id: 'SB_UOR', label: 'SB Open' }, { id: 'SB_3B_BTN', label: 'SB 3B BTN' },
-        { id: 'SB_VS_BB', label: 'SB 4B vs BB' }, { id: 'BB_3B_ISO', label: 'BB 3B Iso' },
+      { grupo: 'SB', tipo: 'pos', items: [
+        { id: 'SB_UOR', label: 'SB Open', full: true },
+        { id: 'SB_3B_EP', label: '3B vs EP' }, { id: 'SB_3B_MP', label: '3B vs MP' },
+        { id: 'SB_3B_CO', label: '3B vs CO' }, { id: 'SB_3B_BTN', label: '3B vs BTN' },
+        { id: 'SB_VS_BB', label: 'SB 4B vs BB', full: true }
+      ]},
+      { grupo: 'BB', tipo: 'pos', items: [
+        { id: 'BB_3B_ISO', label: 'BB 3B Iso', full: true },
         { id: 'BB_VS_EP', label: 'BB vs EP' }, { id: 'BB_VS_MP', label: 'BB vs MP' },
         { id: 'BB_VS_CO', label: 'BB vs CO' }, { id: 'BB_VS_BTN', label: 'BB vs BTN' },
         { id: 'BB_VS_SB', label: 'BB vs SB', full: true }
@@ -807,15 +804,18 @@
       BTN_VS_BB:  { titulo: 'BTN (UOR) vs 3-Bet de BB', sizing: '4-Bet IP: 2.3x', desc: 'Defensa IP vs 3-Bet de BB (~58% de tu UOR).', tip: 'Defendés muy amplio IP frente al 3-Bet polarizado de BB.', rangos: { '4bcall': ['AA','KK','QQ','JJ','TT','99','AKs','AQs','AJs','AKo','AQo'], '4bfold:50': ['A5s','A4s','A3s','A2s','KQo','KJo','QJo','AJo'], call: ['88','77','66','55','44','33','ATs','A9s','A8s','A7s','KQs','KJs','KTs','K9s','QJs','QTs','Q9s','JTs','J9s','T9s','T8s','98s','97s','87s','76s','65s','ATo'] } },
 
       SB_UOR:     { titulo: 'SB — Open Raise vs BB', sizing: 'Sizing: 3bb', desc: 'Apertura en guerra de ciegas (~42%).', tip: 'Subí a 3bb para quitarle precio a BB.', rangos: { raise: ['AA','KK','QQ','JJ','TT','99','88','77','66','55','44','33','22','AKs','AQs','AJs','ATs','A9s','A8s','A7s','A6s','A5s','A4s','A3s','A2s','KQs','KJs','KTs','K9s','K8s','K7s','K6s','K5s','QJs','QTs','Q9s','Q8s','Q7s','JTs','J9s','J8s','T9s','T8s','98s','97s','87s','76s','65s','54s','AKo','AQo','AJo','ATo','A9o','A8o','A7o','KQo','KJo','KTo','K9o','QJo','QTo','Q9o','JTo','J9o','T9o'] } },
+      SB_3B_EP:   { titulo: 'SB — 3-Bet o Fold vs Open EP', sizing: '3-Bet OOP: 4x (2.5bb -> 10bb)', desc: 'Rojo = 3B->Push | Verde = 3B->Call 4B | Ámbar = 3B->Fold 4B.', tip: 'QQ+, AK van Push vs 4B; JJ/AQs pagan 4B; A5s-A4s, KJs y QJs 3-betean de farol al 50%.', rangos: { push: ['AA','KK','QQ','AKs','AKo'], '3bcall': ['JJ','AQs'], '3bfold:50': ['A5s','A4s','KJs','QJs'] } },
+      SB_3B_MP:   { titulo: 'SB — 3-Bet o Fold vs Open MP', sizing: '3-Bet OOP: 4x (2.5bb -> 10bb)', desc: 'Rojo = 3B->Push | Verde = 3B->Call 4B | Ámbar = 3B->Fold 4B.', tip: 'JJ+, AK van Push vs 4B; TT/AQs/AJs/KQs pagan 4B; A5s-A3s y suited broadways foldean vs 4B.', rangos: { push: ['AA','KK','QQ','JJ','AKs','AKo'], '3bcall': ['TT','AQs','AJs','KQs'], '3bfold': ['A5s','A4s'], '3bfold:50': ['A3s','KJs','KTs','QJs','JTs','AQo'] } },
+      SB_3B_CO:   { titulo: 'SB — 3-Bet o Fold vs Open CO', sizing: '3-Bet OOP: 4x (2.5bb -> 10bb)', desc: 'Rojo = 3B->Push | Verde = 3B->Call 4B | Ámbar = 3B->Fold 4B.', tip: 'TT+, AQs+, AKo van Push vs 4B; 99-88/AJs/KQs/AQo pagan 4B; Ámbar foldea vs 4B.', rangos: { push: ['AA','KK','QQ','JJ','TT','AKs','AQs','AKo'], '3bcall': ['99','88','AJs','KQs','AQo'], '3bfold': ['ATs','A5s','A4s','KJs','QJs','JTs'], '3bfold:50': ['77','A9s','A3s','KTs','QTs','T9s','AJo','KQo'] } },
       SB_3B_BTN:  { titulo: 'SB — 3-Bet o Fold vs Open BTN', sizing: '3-Bet OOP: 4x (2.5bb -> 10bb)', desc: 'Rojo = 3B->Push | Verde = 3B->Call 4B | Ámbar = 3B->Fold 4B.', tip: '99+, AQ+ van Push vs 4B; AJs/KQs pagan 4B; Ámbar foldea vs 4B.', rangos: { push: ['AA','KK','QQ','JJ','TT','99','AKs','AQs','AKo','AQo'], '3bcall': ['AJs','KQs'], '3bfold:75': ['A5s','A4s','A3s','A2s','ATs','KJs','QJs','KTs','QTs','JTs','T9s','98s','AJo','ATo','KQo','KJo'] } },
       SB_VS_BB:   { titulo: 'SB (Open 3bb) vs 3-Bet de BB', sizing: '4-Bet OOP: 2.5x', desc: 'Guerra de ciegas OOP vs 3-Bet de BB.', tip: 'Morado = 4B Call Push | Rosa = 4B Fold Push | Azul = Call 3B.', rangos: { '4bcall': ['AA','KK','QQ','JJ','TT','99','AKs','AQs','AJs','AKo','AQo'], '4bfold:50': ['A5s','A4s','A3s','KQo','KJo','AJo'], call: ['88','77','66','55','ATs','A9s','KQs','KJs','KTs','QJs','QTs','JTs','J9s','T9s','98s','87s'] } },
+
+      BB_3B_ISO:  { titulo: 'BB — 3-Bet Iso vs Limp de SB', sizing: 'Sizing: 3.5bb - 4bb', desc: 'Castigo por valor + faroles con bloqueadores cuando SB completa.', tip: 'Rojo = Iso por valor/presión | Azul = Check para realizar equity gratis.', rangos: { raise: ['AA','KK','QQ','JJ','TT','99','88','77','AKs','AQs','AJs','ATs','A9s','A8s','A5s','A4s','KQs','KJs','KTs','K9s','QJs','QTs','JTs','T9s','98s','AKo','AQo','AJo','ATo','KQo','KJo','QJo'] } },
       BB_VS_EP:   { titulo: 'BB — 3-Bet & Defensa vs Open EP (UTG)', sizing: '3-Bet OOP: 4.5x (2.5bb -> 11bb)', desc: 'Rojo = 3B->Push | Verde = 3B->Call 4B | Ámbar = 3B->Fold 4B | Azul = Call.', tip: 'QQ+, AK van Push; JJ/AQs pagan 4B al 50%; Ámbar (A5s-A4s, K6s, 65s) foldea vs 4B.', rangos: { push: ['AA','KK','QQ','AKs','AKo'], '3bcall:50': ['JJ','AQs'], '3bfold:50': ['A5s','A4s','K6s','65s'], call: ['TT','99','88','77','66','55','44','33','22','AJs','ATs','A9s','KQs','KJs','KTs','K9s','QJs','QTs','Q9s','JTs','J9s','T9s','T8s','98s','87s','76s','AQo','AJo','KQo'] } },
       BB_VS_MP:   { titulo: 'BB — 3-Bet & Defensa vs Open MP (HJ)', sizing: '3-Bet OOP: 4.5x', desc: '3-Bet (~7.5%) + Call Azul (~23%) contra MP.', tip: 'JJ+, AK van Push; AQs/TT pagan 4B; bluffs Ámbar foldean vs 4B.', rangos: { push: ['AA','KK','QQ','JJ','AKs','AKo'], '3bcall:50': ['TT','AQs'], '3bfold:50': ['A5s','A4s','A3s','K6s','K5s','Q7s','75s','64s','AJs','AQo'], call: ['99','88','77','66','55','44','33','22','ATs','A9s','A8s','KQs','KJs','KTs','K9s','K8s','QJs','QTs','Q9s','Q8s','JTs','J9s','J8s','T9s','T8s','98s','97s','87s','86s','76s','65s','54s','AJo','ATo','KQo','KJo'] } },
-      BB_VS_CO:   { titulo: 'BB — 3-Bet & Defensa vs Open CO', sizing: '3-Bet OOP: 4.5x', desc: '3-Bet (~11%) + Call Azul (~28%) contra CO.', tip: 'TT+, AK, AQs van Push; AJs/KQs/AQo pagan 4B; Ámbar foldea vs 4B al 75%.', rangos: { push: ['AA','KK','QQ','JJ','TT','AKs','AQs','AKo'], '3bcall': ['AJs','KQs','AQo'], '3bfold:75': ['A5s','A4s','A3s','A2s','K6s','K5s','Q7s','J7s','T7s','75s','64s','53s','KQo','AJo'], call: ['99','88','77','66','55','44','33','22','ATs','A9s','A8s','A7s','A6s','KJs','KTs','K9s','K8s','K7s','QJs','QTs','Q9s','Q8s','JTs','J9s','J8s','T9s','T8s','98s','97s','87s','86s','76s','65s','54s','ATo','A9o','KJo','KTo','QJo','QTo','JTo'] } },
-      BB_VS_BTN:  { titulo: 'BB — 3-Bet & Defensa vs Open BTN (2.5bb)', sizing: '3-Bet OOP: 4.5x - 5x', desc: 'Máxima defensa en BB (~14% 3-Bet + ~34% Call Azul).', tip: '99+, AQ+ van Push; AJs/KQs/AJo pagan 4B; bluffs Ámbar foldean vs 4B.', rangos: { push: ['AA','KK','QQ','JJ','TT','99','AKs','AQs','AKo','AQo'], '3bcall': ['AJs','KQs','AJo'], '3bfold:75': ['A5s','A4s','A3s','A2s','K6s','K5s','K4s','Q7s','Q6s','J7s','T7s','75s','64s','53s','KQo','ATo'], call: ['88','77','66','55','44','33','22','ATs','A9s','A8s','A7s','A6s','KJs','KTs','K9s','K8s','K7s','QJs','QTs','Q9s','Q8s','JTs','J9s','J8s','T9s','T8s','98s','97s','87s','86s','76s','65s','54s','A9o','A8o','A7o','KJo','KTo','K9o','QJo','QTo','Q9o','JTo','J9o','T9o'] } },
-      BB_VS_SB:   { titulo: 'BB — 3-Bet & Defensa vs Open SB (3bb)', sizing: '3-Bet IP: 3x (3bb -> 9bb)', desc: 'Guerra de ciegas IP (~16% 3-Bet + ~36% Call Azul).', tip: 'Al estar IP pagás 4B más amplio en Verde (AJs, ATs, KQs, KJs, AJo, KQo).', rangos: { push: ['AA','KK','QQ','JJ','TT','99','AKs','AQs','AKo','AQo'], '3bcall': ['AJs','ATs','KQs','KJs','AJo','KQo'], '3bfold:75': ['A5s','A4s','A3s','A2s','K6s','K5s','Q6s','J7s','75s','64s','ATo','KJo'], call: ['88','77','66','55','44','33','22','A9s','A8s','A7s','A6s','KTs','K9s','K8s','K7s','QJs','QTs','Q9s','Q8s','Q7s','JTs','J9s','J8s','T9s','T8s','T7s','98s','97s','87s','86s','76s','65s','54s','A9o','A8o','A7o','A6o','KTo','K9o','QJo','QTo','Q9o','JTo','J9o','T9o'] } },
-      BB_3B_ISO:  { titulo: 'BB — 3-Bet Iso / Squeeze vs Limpers o Open+Call', sizing: 'Sizing: 5bb (vs Limps) / 4.5x+1.5bb (Squeeze)', desc: 'Aislamiento agresivo desde BB.', tip: 'Rojo = Iso/Squeeze Push vs 4B | Verde = Iso/Squeeze Call 4B | Ámbar = Iso Bluff (Fold vs 4B).', rangos: { push: ['AA','KK','QQ','JJ','TT','99','AKs','AQs','AKo','AQo'], '3bcall': ['AJs','ATs','KQs','KJs','QJs','AJo','KQo'], '3bfold:75': ['A5s','A4s','A3s','A2s','K9s','Q9s','J9s','T9s','98s','87s'], call: ['88','77','66','55','44','33','22','A9s','A8s','A7s','A6s','KTs','K8s','QTs','Q8s','JTs','J8s','T8s','76s','65s','54s','ATo','KJo','QJo'] } },
-
+      BB_VS_CO:   { titulo: 'BB — 3-Bet & Defensa vs Open CO', sizing: '3-Bet OOP: 4.5x', desc: '3-Bet (~11%) + Call Azul (~28%) contra CO.', tip: 'TT+, AK, AQs van Push; AJs/KQs/99 pagan 4B; bluffs Ámbar foldean vs 4B.', rangos: { push: ['AA','KK','QQ','JJ','TT','AKs','AQs','AKo'], '3bcall:50': ['99','AJs','KQs','AQo'], '3bfold:50': ['A5s','A4s','A3s','A2s','K7s','K6s','Q8s','J8s','86s','75s','64s','AJo','KQo'], call: ['88','77','66','55','44','33','22','ATs','A9s','A8s','A7s','A6s','KJs','KTs','K9s','K8s','QJs','QTs','Q9s','JTs','J9s','T9s','T8s','T7s','98s','97s','87s','76s','65s','54s','ATo','KJo','KTo','QJo','QTo','JTo'] } },
+      BB_VS_BTN:  { titulo: 'BB — 3-Bet & Defensa vs Open BTN', sizing: '3-Bet OOP: 4.5x', desc: 'Defensa amplia en BB (~48% total entre 3-Bet y Call) por pot odds.', tip: '99+, AQ+, AJs van Push; 88-77/KQs/ATs pagan 4B; Ámbar polarizado foldea vs 4B.', rangos: { push: ['AA','KK','QQ','JJ','TT','99','AKs','AQs','AJs','AKo','AQo'], '3bcall:50': ['88','77','ATs','KQs','AJo'], '3bfold:75': ['A5s','A4s','A3s','A2s','K8s','K7s','K6s','Q8s','J8s','T7s','96s','85s','74s','64s','53s','KQo','KJo','QJo'], call: ['66','55','44','33','22','A9s','A8s','A7s','A6s','KJs','KTs','K9s','K5s','K4s','QJs','QTs','Q9s','Q7s','JTs','J9s','J7s','T9s','T8s','98s','97s','87s','86s','76s','75s','65s','54s','ATo','A9o','A8o','KTo','K9o','QTo','Q9o','JTo','J9o','T9o'] } },
+      BB_VS_SB:   { titulo: 'BB — 3-Bet & Defensa vs Open SB (3bb)', sizing: '3-Bet IP: 3x (3bb -> 9bb)', desc: 'Jugás con posición todo el postflop: 3-Bet lineal/polarizado + Call amplio.', tip: '88+, AQ+, AJs van Push; 77-66/KQs/ATs pagan 4B IP; defendés casi todos los suited.', rangos: { push: ['AA','KK','QQ','JJ','TT','99','88','AKs','AQs','AJs','AKo','AQo'], '3bcall:50': ['77','66','ATs','KQs','AJo'], '3bfold:75': ['A5s','A4s','A3s','A2s','K7s','K6s','Q7s','J7s','96s','85s','74s','63s','53s','KQo','KJo','QJo'], call: ['55','44','33','22','A9s','A8s','A7s','A6s','KJs','KTs','K9s','K8s','K5s','K4s','K3s','K2s','QJs','QTs','Q9s','Q8s','Q6s','JTs','J9s','J8s','T9s','T8s','T7s','98s','97s','87s','86s','76s','75s','65s','64s','54s','ATo','A9o','A8o','A7o','A5o','KTo','K9o','K8o','QTo','Q9o','JTo','J9o','T9o','98o'] } },
       PLAN_3B_IP:  { titulo: 'Plan Completo tras 3-Bet (IP — CO/BTN)', sizing: '3-Bet IP: 3x | 5-Bet Push: 100bb', desc: 'Qué hacer cuando te 4-betean tras tu 3-Bet IP.', tip: 'Rojo = 5-Bet Push | Verde = Call 4-Bet IP | Ámbar = Fold vs 4-Bet.', rangos: { push: ['AA','KK','QQ','AKs','AKo'], 'push:50': ['JJ','A5s'], '3bcall': ['TT','99','AQs','AJs','KQs','AQo'], '3bfold:75': ['A4s','A3s','A2s','K9s','Q9s','87s','76s','65s','KQo','AJo'] } },
       PLAN_3B_OOP: { titulo: 'Plan Completo tras 3-Bet (OOP — SB/BB)', sizing: '3-Bet OOP: 4x - 4.5x | 5-Bet Push: 100bb', desc: 'Qué hacer cuando te 4-betean tras tu 3-Bet OOP.', tip: 'Sin posición pagás menos 4-Bets: Rojo = Push | Verde = Call 4B | Ámbar = Fold vs 4B.', rangos: { push: ['AA','KK','QQ','AKs','AKo'], 'push:50': ['JJ','A5s'], '3bcall': ['AQs','AJs'], '3bfold:75': ['A4s','A3s','A2s','K6s','K5s','Q7s','75s','64s','53s','KQo','AJo'] } },
       PLAN_4B_ALL: { titulo: 'Plan Completo de 4-Bet (Call Push vs Fold vs Push)', sizing: '4-Bet IP: 2.3x | 4-Bet OOP: 2.6x', desc: 'Clasificación de todas tus manos de 4-Bet frente a un 5-Bet All-In.', tip: 'Morado = 4-Bet y Call al Push | Rosa = 4-Bet Bluff y Fold al Push | Azul = Solo Call al 3-Bet.', rangos: { '4bcall': ['AA','KK','QQ','AKs','AKo'], '4bcall:50': ['JJ','AQs'], '4bfold:75': ['A5s','A4s','A3s','KQo','KJo','AJo'], call: ['TT','99','88','77','AJs','ATs','KQs','KJs','QJs','JTs'] } },
@@ -825,7 +825,8 @@
       FISH_ISO:    { titulo: '🐟 3-Bet Iso vs Limp de Fish', sizing: 'Sizing: 4bb + 1bb por limper (5bb en SB)', desc: 'Aislamiento amplio por valor contra recreacionales pasivos.', tip: 'Rojo = Iso-Raise por valor fuerte para jugar bote heads-up con posición.', rangos: { raise: ['AA','KK','QQ','JJ','TT','99','88','77','66','55','44','33','22','AKs','AQs','AJs','ATs','A9s','A8s','A7s','A6s','A5s','A4s','A3s','A2s','KQs','KJs','KTs','K9s','K8s','QJs','QTs','Q9s','JTs','J9s','T9s','98s','87s','AKo','AQo','AJo','ATo','A9o','A8o','KQo','KJo','KTo','QJo','QTo','JTo'] } },
       FISH_3BET:   { titulo: '🐟 3-Bet Lineal por Valor vs Open de Fish', sizing: 'Sizing: 3.5x IP / 4.5x OOP', desc: 'Explotación contra fishes que abren y pagan demasiado.', tip: 'Rojo = 3B->Push | Verde = 3B->Call 4B | Azul = Call. Eliminá bluffs bajos.', rangos: { push: ['AA','KK','QQ','JJ','TT','99','AKs','AQs','AKo','AQo'], '3bcall': ['88','AJs','ATs','A9s','KQs','KJs','KTs','QJs','QTs','JTs','AJo','ATo','KQo','KJo'], call: ['77','66','55','44','33','22','A8s','A7s','A6s','A5s','A4s','A3s','A2s','K9s','Q9s','J9s','T9s','98s','87s','76s'] } }
     };
-    let rangosGuardados = JSON.parse(localStorage.getItem('poker_rangos_v5') || 'null') || construirRangosIniciales();
+
+    let rangosGuardados = JSON.parse(localStorage.getItem('poker_rangos_v6') || 'null') || construirRangosIniciales();
 
     function construirRangosIniciales() {
       const res = {};
@@ -890,9 +891,10 @@
     function resetRangosDefault() {
       if (!confirm('¿Restablecer todas las tablas y frecuencias a los valores por defecto?')) return;
       rangosGuardados = construirRangosIniciales();
-      localStorage.setItem('poker_rangos_v5', JSON.stringify(rangosGuardados));
+      localStorage.setItem('poker_rangos_v6', JSON.stringify(rangosGuardados));
       renderMatrizRangos();
     }
+
     function agregarFilaLeyenda(contenedor, color, nombre, combos, esTotal) {
       const fila = document.createElement('div');
       fila.className = 'legend-item';
@@ -961,7 +963,7 @@
             const fSel = Number(document.getElementById('pincelFreq').value) || 100;
             if (pincelActual === 'fold') delete rangosGuardados[spotActual][mano];
             else rangosGuardados[spotActual][mano] = { a: pincelActual, f: fSel };
-            localStorage.setItem('poker_rangos_v5', JSON.stringify(rangosGuardados));
+            localStorage.setItem('poker_rangos_v6', JSON.stringify(rangosGuardados));
             renderMatrizRangos();
           };
           grid.appendChild(cell);
