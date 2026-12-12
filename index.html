@@ -771,10 +771,16 @@
         { id: 'PLAN_4B_ALL', label: '4B: Call Push vs Fold', full: true },
         { id: 'COLD_4BET', label: 'Cold 4Bet' }, { id: 'BB_SQZ', label: 'BB Squeeze' }
       ]},
-      { grupo: '🐟 VS FISH', tipo: 'fish', items: [
+            { grupo: '🐟 VS FISH', tipo: 'fish', items: [
         { id: 'FISH_ISO', label: '3B Iso vs Limp' }, { id: 'FISH_3BET', label: '3B Lineal Valor' }
+      ]},
+      { grupo: '🎯 ROL (VS LIMPERS)', tipo: 'fish', items: [
+        { id: 'ROL_EP_MP', label: 'ROL EP / MP' }, { id: 'ROL_CO', label: 'ROL CO' },
+        { id: 'ROL_BTN', label: 'ROL BTN' }, { id: 'ROL_SB', label: 'ROL SB' },
+        { id: 'ROL_BB', label: 'ROL BB (Check/Iso)', full: true }
       ]}
     ];
+
     const SPOTS_DATA = {
       EP_UOR:     { titulo: 'EP (UTG) — Open Raise (UOR)', sizing: 'Sizing: 2.5bb', desc: 'Apertura sólida en 6-Max (~15.2%).', tip: 'A4s, KTs y T9s se abren al 50% cuando RNG ≤ 50.', rangos: { raise: ['AA','KK','QQ','JJ','TT','99','88','77','AKs','AQs','AJs','ATs','A5s','KQs','KJs','QJs','QTs','JTs','AKo','AQo','AJo','KQo'], 'raise:50': ['A4s','KTs','T9s'] } },
       EP_VS_MP:   { titulo: 'EP (UOR) vs 3-Bet de MP', sizing: '4-Bet: 2.4x', desc: 'Morado = 4B->Call Push | Rosa = 4B->Fold vs Push | Azul = Call 3B.', tip: 'QQ y AKo se 4-betean para pagar push al 50%; A5s es 4B->Fold al 50%.', rangos: { '4bcall': ['AA','KK','AKs'], '4bcall:50': ['QQ','AKo'], '4bfold:50': ['A5s'], call: ['JJ','TT','99','AQs','AJs','KQs'] } },
@@ -823,8 +829,15 @@
       BB_SQZ:      { titulo: 'BB Squeeze (vs Open + Callers)', sizing: 'Sizing: 4.5x + 1.5bb por caller', desc: 'Rojo = Push vs 4B | Verde = Call 4B | Ámbar = Fold vs 4B.', tip: 'Squeeze con alta fold equity desde BB.', rangos: { push: ['AA','KK','QQ','JJ','TT','AKs','AQs','AKo','AQo'], '3bcall': ['AJs','KQs'], '3bfold:75': ['99','ATs','KJs','QJs','A5s','A4s','A3s','A2s','AJo','KQo'] } },
 
       FISH_ISO:    { titulo: '🐟 3-Bet Iso vs Limp de Fish', sizing: 'Sizing: 4bb + 1bb por limper (5bb en SB)', desc: 'Aislamiento amplio por valor contra recreacionales pasivos.', tip: 'Rojo = Iso-Raise por valor fuerte para jugar bote heads-up con posición.', rangos: { raise: ['AA','KK','QQ','JJ','TT','99','88','77','66','55','44','33','22','AKs','AQs','AJs','ATs','A9s','A8s','A7s','A6s','A5s','A4s','A3s','A2s','KQs','KJs','KTs','K9s','K8s','QJs','QTs','Q9s','JTs','J9s','T9s','98s','87s','AKo','AQo','AJo','ATo','A9o','A8o','KQo','KJo','KTo','QJo','QTo','JTo'] } },
-      FISH_3BET:   { titulo: '🐟 3-Bet Lineal por Valor vs Open de Fish', sizing: 'Sizing: 3.5x IP / 4.5x OOP', desc: 'Explotación contra fishes que abren y pagan demasiado.', tip: 'Rojo = 3B->Push | Verde = 3B->Call 4B | Azul = Call. Eliminá bluffs bajos.', rangos: { push: ['AA','KK','QQ','JJ','TT','99','AKs','AQs','AKo','AQo'], '3bcall': ['88','AJs','ATs','A9s','KQs','KJs','KTs','QJs','QTs','JTs','AJo','ATo','KQo','KJo'], call: ['77','66','55','44','33','22','A8s','A7s','A6s','A5s','A4s','A3s','A2s','K9s','Q9s','J9s','T9s','98s','87s','76s'] } }
+            FISH_3BET:   { titulo: '🐟 3-Bet Lineal por Valor vs Open de Fish', sizing: 'Sizing: 3.5x IP / 4.5x OOP', desc: 'Explotación contra fishes que abren y pagan demasiado.', tip: 'Rojo = 3B->Push | Verde = 3B->Call 4B | Azul = Call. Eliminá bluffs bajos.', rangos: { push: ['AA','KK','QQ','JJ','TT','99','AKs','AQs','AKo','AQo'], '3bcall': ['88','AJs','ATs','A9s','KQs','KJs','KTs','QJs','QTs','JTs','AJo','ATo','KQo','KJo'], call: ['77','66','55','44','33','22','A8s','A7s','A6s','A5s','A4s','A3s','A2s','K9s','Q9s','J9s','T9s','98s','87s','76s'] } },
+
+      ROL_EP_MP:   { titulo: 'ROL desde EP / MP (vs 1 Limper)', sizing: 'Sizing: 4bb (+1bb por limper extra)', desc: 'Aislamiento por valor fuerte desde posiciones tempranas/medias (~17%).', tip: 'Sin posición garantizada aislás lineal: pares 77+, broadways y Ax suited fuertes.', rangos: { raise: ['AA','KK','QQ','JJ','TT','99','88','77','AKs','AQs','AJs','ATs','A9s','A5s','KQs','KJs','KTs','QJs','QTs','JTs','AKo','AQo','AJo','KQo'] } },
+      ROL_CO:      { titulo: 'ROL desde CO (vs 1 Limper)', sizing: 'Sizing: 4bb (+1bb por limper extra)', desc: 'Aislamiento amplio con posición desde Cutoff (~26%).', tip: 'Sumás pares bajos/medios, Ax suited y conectores suited para jugar IP.', rangos: { raise: ['AA','KK','QQ','JJ','TT','99','88','77','66','55','AKs','AQs','AJs','ATs','A9s','A8s','A7s','A6s','A5s','A4s','A3s','A2s','KQs','KJs','KTs','K9s','QJs','QTs','Q9s','JTs','J9s','T9s','98s','87s','AKo','AQo','AJo','ATo','KQo','KJo','KTo','QJo'] } },
+      ROL_BTN:     { titulo: 'ROL desde BTN (vs 1 Limper)', sizing: 'Sizing: 4bb (+1bb por limper extra)', desc: 'Aislamiento máximo con posición absoluta (~35%).', tip: 'Tenés posición garantizada todo el postflop: aislá casi todo tu rango de robo.', rangos: { raise: ['AA','KK','QQ','JJ','TT','99','88','77','66','55','44','33','22','AKs','AQs','AJs','ATs','A9s','A8s','A7s','A6s','A5s','A4s','A3s','A2s','KQs','KJs','KTs','K9s','K8s','K7s','QJs','QTs','Q9s','Q8s','JTs','J9s','J8s','T9s','T8s','98s','87s','76s','65s','AKo','AQo','AJo','ATo','A9o','A8o','KQo','KJo','KTo','QJo','QTo','JTo'] } },
+      ROL_SB:      { titulo: 'ROL desde SB (vs Limper)', sizing: 'Sizing: 5bb (+1bb por limper extra)', desc: 'Aislamiento OOP desde Small Blind (~21%).', tip: 'Sizing más grande (5bb) para jugar OOP; evitá manos marginales offsuit.', rangos: { raise: ['AA','KK','QQ','JJ','TT','99','88','77','66','AKs','AQs','AJs','ATs','A9s','A8s','A5s','A4s','KQs','KJs','KTs','QJs','QTs','JTs','T9s','98s','AKo','AQo','AJo','ATo','KQo','KJo'] } },
+      ROL_BB:      { titulo: 'ROL desde BB (Iso Raise vs Check)', sizing: 'Sizing: 4.5bb - 5bb', desc: 'Rojo = Iso-Raise por valor/presión | Azul = Overlimp / Check gratis.', tip: 'Aislás lineal por valor fuerte; con manos conectadas o suited medias hacés check gratis.', rangos: { raise: ['AA','KK','QQ','JJ','TT','99','88','77','AKs','AQs','AJs','ATs','A9s','KQs','KJs','KTs','QJs','QTs','JTs','AKo','AQo','AJo','ATo','KQo','KJo'], call: ['66','55','44','33','22','A8s','A7s','A6s','A5s','A4s','A3s','A2s','K9s','K8s','Q9s','Q8s','J9s','J8s','T9s','T8s','98s','97s','87s','86s','76s','65s','54s','QJo','JTo'] } }
     };
+
 
     let rangosGuardados = JSON.parse(localStorage.getItem('poker_rangos_v6') || 'null') || construirRangosIniciales();
 
