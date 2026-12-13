@@ -285,10 +285,14 @@
     </div>
   </div>
   <div id="floatingCalcWidget" class="float-widget hidden" style="width: 315px; right: 20px; bottom: 220px;">
-    <div id="floatCalcHeader" class="float-header">
+        <div id="floatCalcHeader" class="float-header">
       <span>⠿ 🧮 Pot Odds & Outs</span>
-      <button class="float-close" onclick="toggleFloatCalc()">✕</button>
+      <div style="display:flex; gap:6px; align-items:center;">
+        <button type="button" class="btn-edit" onclick="window.open(location.pathname + '?calc=1', '_blank')" title="Abrir en pestaña nueva / App">↗️</button>
+        <button class="float-close" id="btnCloseCalc" onclick="toggleFloatCalc()">✕</button>
+      </div>
     </div>
+
     <div class="float-body">
       <div style="display:grid; grid-template-columns: 1fr 1fr; gap:8px;">
         <div>
@@ -1513,6 +1517,27 @@
       });
 
       handle.addEventListener('pointerup', () => { arrastrando = false; });
+    })();
+    (function verificarModoSoloCalculadora() {
+      const params = new URLSearchParams(window.location.search);
+      if (params.get('calc') === '1') {
+        document.title = 'Calculadora Pot Odds & Outs';
+        ['loginScreen', 'setupScreen', 'appContent', 'floatingWidget'].forEach(id => {
+          const el = document.getElementById(id);
+          if (el) el.classList.add('hidden');
+        });
+        const calc = document.getElementById('floatingCalcWidget');
+        const btnClose = document.getElementById('btnCloseCalc');
+        if (btnClose) btnClose.classList.add('hidden');
+        if (calc) {
+          calc.classList.remove('hidden');
+          calc.style.position = 'static';
+          calc.style.margin = '40px auto';
+          calc.style.width = '360px';
+          calc.style.maxWidth = '94vw';
+        }
+        actualizarMiniCalc();
+      }
     })();
 
   </script>
