@@ -311,12 +311,14 @@
           </select>
         </div>
       </div>
-      <div style="display:flex; gap:4px; margin-top:8px;">
-        <button type="button" class="t-btn" style="flex:1;" onclick="setOutsCalc(4)">Gutshot (4)</button>
-        <button type="button" class="t-btn" style="flex:1;" onclick="setOutsCalc(8)">OESD (8)</button>
-        <button type="button" class="t-btn" style="flex:1;" onclick="setOutsCalc(9)">Color (9)</button>
-        <button type="button" class="t-btn" style="flex:1;" onclick="setOutsCalc(15)">Combo (15)</button>
+            <div style="display:grid; grid-template-columns: repeat(3, 1fr); gap:4px; margin-top:8px;">
+        <button type="button" class="t-btn" onclick="setOutsCalc(4)">GS (4)</button>
+        <button type="button" class="t-btn" onclick="setOutsCalc(8)">OESD (8)</button>
+        <button type="button" class="t-btn" onclick="setOutsCalc(9)">Color (9)</button>
+        <button type="button" class="t-btn" onclick="setOutsCalc(12)">GS+Col (12)</button>
+        <button type="button" class="t-btn" style="grid-column: span 2;" onclick="setOutsCalc(15)">OESD+Col (15)</button>
       </div>
+
       <div id="fCalcRes" style="margin-top:8px; background:#1e293b; border:1px solid #334155; border-radius:8px; padding:9px; font-size:0.83rem; line-height:1.45;"></div>
     </div>
   </div>
