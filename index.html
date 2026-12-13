@@ -81,6 +81,29 @@
     .freq-tag { font-size: 0.52rem; font-weight: 700; opacity: 0.95; margin-top: 1px; }
     @media (max-width: 768px) { .range-layout { grid-template-columns: 1fr; } .hand-cell { font-size: 0.62rem; } }
     @media (max-width: 600px) { .grid { grid-template-columns: 1fr 1fr; } .stat-val { font-size: 1.2rem; } .chart-box { height: 260px; } }
+        /* --- ESTILOS ACADEMIA GTO (12 MÓDULOS) --- */
+    .acad-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(175px, 1fr)); gap: 8px; margin-bottom: 14px; }
+    .acad-card { background: #0f172a; border: 1px solid #334155; border-radius: 8px; padding: 10px; cursor: pointer; text-align: left; transition: border-color 0.15s, transform 0.1s; display: flex; flex-direction: column; justify-content: space-between; }
+    .acad-card:hover { border-color: #38bdf8; transform: translateY(-1px); }
+    .acad-card.active { border-color: #10b981; background: rgba(16, 185, 129, 0.08); }
+    .acad-card.done { border-left: 4px solid #10b981; }
+    .acad-num { font-size: 0.7rem; font-weight: 800; color: #38bdf8; text-transform: uppercase; }
+    .acad-title { font-size: 0.85rem; font-weight: 700; color: #f8fafc; margin-top: 3px; line-height: 1.25; }
+    .acad-status { font-size: 0.7rem; color: var(--muted); margin-top: 6px; }
+    .acad-content { background: #0f172a; border: 1px solid #334155; border-radius: 10px; padding: 16px; }
+    .acad-sec { margin-bottom: 12px; }
+    .acad-sec h4 { margin: 0 0 6px 0; color: #38bdf8; font-size: 0.92rem; }
+    .acad-sec ul { margin: 0; padding-left: 18px; color: #cbd5e1; font-size: 0.86rem; line-height: 1.5; }
+    .acad-sec li { margin-bottom: 5px; }
+    .quiz-box { background: #1e293b; border: 1px solid #475569; border-radius: 8px; padding: 14px; margin-top: 14px; }
+    .quiz-q { margin-bottom: 12px; padding-bottom: 10px; border-bottom: 1px solid #334155; }
+    .quiz-q:last-child { border-bottom: none; margin-bottom: 0; padding-bottom: 0; }
+    .quiz-opt { display: block; width: 100%; text-align: left; background: #0f172a; color: #e2e8f0; border: 1px solid #334155; padding: 8px 10px; border-radius: 6px; margin-top: 5px; cursor: pointer; font-size: 0.83rem; }
+    .quiz-opt:hover { border-color: #38bdf8; }
+    .quiz-opt.correct { background: rgba(16, 185, 129, 0.2); border-color: #10b981; color: #6ee7b7; font-weight: bold; }
+    .quiz-opt.wrong { background: rgba(239, 68, 68, 0.2); border-color: #ef4444; color: #fca5a5; }
+    .calc-odds { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 8px; background: #1e293b; padding: 12px; border-radius: 8px; border: 1px solid #475569; margin-top: 10px; }
+
   </style>
 </head>
 <body>
@@ -118,7 +141,8 @@
       </div>
       <div style="display:flex; gap:8px; flex-wrap:wrap;">
         <a id="linkSheetDrive" href="#" target="_blank" class="btn-sec" style="text-decoration:none;">📊 Ver mi Sheet</a>
-        <button class="btn-sec" onclick="toggleFloatChart()">📈 Gráfica PT4</button>
+        <button class="btn-sec" onclick="toggleFloatChart()">📈 Gráfica PT4</button>   
+        <button class="btn-sec" onclick="toggleAcademia()">🎓 Academia</button>
         <button class="btn-sec" onclick="toggleRangos()">🃏 Tablas Preflop</button>
         <button class="btn-sec" onclick="toggleAdmin()">➕ Cargar Sesión</button>
         <button class="btn-sec" onclick="cerrarSesion()">Salir</button>
@@ -996,6 +1020,149 @@
       const totalJugadas = conteo.raise + conteo.push + conteo['3bcall'] + conteo['3bfold'] + conteo['4bcall'] + conteo['4bfold'] + conteo.call;
       agregarFilaLeyenda(statsBox, null, 'Total Rango Ponderado', totalJugadas, true);
     }
+        let modActualId = 1;
+    let acadCompletados = JSON.parse(localStorage.getItem('poker_acad_done_v1') || '[]');
+
+    const toggleAcademia = () => {
+      document.getElementById('academiaPanel').classList.toggle('hidden');
+      renderAcademia();
+    };
+
+    function resetAcademiaProgreso() {
+      if (!confirm('¿Reiniciar todo el progreso de los 12 módulos?')) return;
+      acadCompletados = [];
+      localStorage.setItem('poker_acad_done_v1', JSON.stringify(acadCompletados));
+      renderAcademia();
+    }
+
+    function toggleModuloDone(id) {
+      const idx = acadCompletados.indexOf(id);
+      if (idx === -1) acadCompletados.push(id);
+      else acadCompletados.splice(idx, 1);
+      localStorage.setItem('poker_acad_done_v1', JSON.stringify(acadCompletados));
+      renderAcademia();
+    }
+
+    function abrirSpotDesdeAcademia(spotId) {
+      document.getElementById('academiaPanel').classList.add('hidden');
+      document.getElementById('rangosPanel').classList.remove('hidden');
+      spotActual = spotId;
+      dibujarArbolMenu();
+      renderMatrizRangos();
+    }
+
+    function calcularPotOddsLive() {
+      const bote = Number(document.getElementById('calcBote')?.value) || 0;
+      const apuesta = Number(document.getElementById('calcApuesta')?.value) || 0;
+      const resEl = document.getElementById('calcResultado');
+      if (!resEl) return;
+      if (apuesta <= 0) {
+        resEl.innerText = 'Ingresá una apuesta mayor a 0.';
+        return;
+      }
+      const boteTotalTrasCall = bote + apuesta + apuesta;
+      const equityReq = ((apuesta / boteTotalTrasCall) * 100).toFixed(1);
+      const ratio = ((bote + apuesta) / apuesta).toFixed(2);
+      resEl.innerHTML = `Necesitás <strong style="color:#10b981;">${equityReq}% de Equity</strong> para pagar (Pot Odds <strong>${ratio} : 1</strong>)`;
+    }
+
+    function renderAcademia() {
+      const progTxt = document.getElementById('acadProgressTxt');
+      if (progTxt) {
+        progTxt.innerText = `Progreso: ${acadCompletados.length} / ${ACADEMIA_MODULOS.length} módulos completados`;
+      }
+
+      const grid = document.getElementById('acadGrid');
+      grid.innerHTML = '';
+      ACADEMIA_MODULOS.forEach(m => {
+        const isDone = acadCompletados.includes(m.id);
+        const card = document.createElement('button');
+        card.type = 'button';
+        card.className = 'acad-card' + (m.id === modActualId ? ' active' : '') + (isDone ? ' done' : '');
+        card.innerHTML = `
+          <div>
+            <div class="acad-num">${m.num}</div>
+            <div class="acad-title">${m.titulo}</div>
+          </div>
+          <div class="acad-status">${isDone ? '✅ Completado' : '📖 Pendiente'}</div>
+        `;
+        card.onclick = () => {
+          modActualId = m.id;
+          renderAcademia();
+        };
+        grid.appendChild(card);
+      });
+
+      const mod = ACADEMIA_MODULOS.find(x => x.id === modActualId) || ACADEMIA_MODULOS[0];
+      const isDone = acadCompletados.includes(mod.id);
+      const viewer = document.getElementById('acadViewer');
+
+      let html = `
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:12px; border-bottom:1px solid #334155; padding-bottom:10px;">
+          <div>
+            <span style="font-size:0.75rem; color:#38bdf8; font-weight:bold; text-transform:uppercase;">${mod.num}</span>
+            <h3 style="margin:2px 0 0 0; font-size:1.15rem;">${mod.titulo}</h3>
+          </div>
+          <div style="display:flex; gap:6px; flex-wrap:wrap;">
+            ${mod.spotLink ? `<button type="button" class="btn-sec" style="border:1px solid #38bdf8; color:#38bdf8;" onclick="abrirSpotDesdeAcademia('${mod.spotLink}')">👀 ${mod.spotBtn}</button>` : ''}
+            <button type="button" class="btn-sec" style="background:${isDone ? '#10b981' : '#334155'}; color:${isDone ? '#000' : '#f8fafc'}; font-weight:bold;" onclick="toggleModuloDone(${mod.id})">
+              ${isDone ? '✅ Completado' : '☑️ Marcar como leído'}
+            </button>
+          </div>
+        </div>
+      `;
+
+      mod.secciones.forEach(s => {
+        html += `<div class="acad-sec"><h4>${s.h}</h4><ul>`;
+        s.ul.forEach(item => { html += `<li>${item}</li>`; });
+        html += `</ul></div>`;
+      });
+
+      if (mod.calcOdds) {
+        html += `
+          <div class="acad-sec">
+            <h4>🧮 Calculadora Rápida de Pot Odds</h4>
+            <div class="calc-odds">
+              <div>
+                <label style="margin-top:0;">Bote actual ($ o bb)</label>
+                <input type="number" id="calcBote" value="10" oninput="calcularPotOddsLive()" style="margin-top:4px;">
+              </div>
+              <div>
+                <label style="margin-top:0;">Apuesta del rival ($ o bb)</label>
+                <input type="number" id="calcApuesta" value="5" oninput="calcularPotOddsLive()" style="margin-top:4px;">
+              </div>
+            </div>
+            <div id="calcResultado" style="margin-top:8px; font-size:0.9rem; color:#e2e8f0; background:#1e293b; padding:8px 12px; border-radius:6px; border:1px solid #334155;"></div>
+          </div>
+        `;
+      }
+
+      if (mod.quiz && mod.quiz.length) {
+        html += `<div class="quiz-box"><div style="font-size:0.85rem; font-weight:bold; color:#fde68a; margin-bottom:8px;">🧠 Mini-Quiz de Práctica</div>`;
+        mod.quiz.forEach((q, qIdx) => {
+          html += `<div class="quiz-q"><div style="font-size:0.86rem; font-weight:600;">${qIdx + 1}. ${q.q}</div>`;
+          q.opts.forEach((opt, oIdx) => {
+            html += `<button type="button" class="quiz-opt" onclick="responderQuiz(this, ${qIdx}, ${oIdx}, ${q.ans}, ${mod.id})">${opt}</button>`;
+          });
+          html += `</div>`;
+        });
+        html += `</div>`;
+      }
+
+      viewer.innerHTML = html;
+      if (mod.calcOdds) calcularPotOddsLive();
+    }
+
+    function responderQuiz(btn, qIdx, selIdx, ansIdx, modId) {
+      const parent = btn.parentElement;
+      const botones = parent.querySelectorAll('.quiz-opt');
+      botones.forEach((b, idx) => {
+        b.disabled = true;
+        if (idx === ansIdx) b.classList.add('correct');
+        else if (idx === selIdx) b.classList.add('wrong');
+      });
+    }
+
   </script>
 </body>
 </html>
