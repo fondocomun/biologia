@@ -353,10 +353,12 @@
     const toggleFloatChart = () => document.getElementById('floatingWidget').classList.toggle('hidden');
     const fmtMoney = (n) => '$' + Number(n).toLocaleString('es-AR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
-    window.addEventListener('load', () => {
+       window.addEventListener('load', () => {
+      if (new URLSearchParams(window.location.search).get('calc') === '1') return;
       if (window.google && google.accounts && google.accounts.oauth2) {
         inicializarOAuth();
       }
+
       if (accessToken && Date.now() < tokenExpiry - 60000) {
         conectarConDrive();
       }
