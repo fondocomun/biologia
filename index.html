@@ -1032,6 +1032,229 @@
       const totalJugadas = conteo.raise + conteo.push + conteo['3bcall'] + conteo['3bfold'] + conteo['4bcall'] + conteo['4bfold'] + conteo.call;
       agregarFilaLeyenda(statsBox, null, 'Total Rango Ponderado', totalJugadas, true);
     }
+        const ACADEMIA_MODULOS = [
+      {
+        id: 1, num: 'Módulo 1', titulo: 'Posiciones de la Mesa (6-Max)',
+        spotLink: 'EP_UOR', spotBtn: 'Ver apertura desde EP',
+        secciones: [
+          { h: '1. Orden y estructura en mesa corta (6-Max)', ul: [
+            'Early Position (EP / UTG): Primera en hablar preflop. Juega fuera de posición (OOP) contra casi toda la mesa (~15% apertura).',
+            'Middle Position (MP / HJ) y Cutoff (CO): Posiciones intermedias de robo donde ya podés aislar limpers (~19% a ~27%).',
+            'Button (BTN): La mejor silla de la mesa. Actúa último en todas las calles postflop (IP), abriendo ~43%.',
+            'Ciegas (SB y BB): Ponen dinero obligatorio antes de ver cartas y juegan OOP todo el postflop.'
+          ]},
+          { h: '2. Por qué la posición (IP vs OOP) manda en el EV', ul: [
+            'Control del bote: En posición decidís si el bote crece o se mantiene pequeño.',
+            'Información gratuita: Ves la acción del rival antes de tomar tu decisión en cada calle.'
+          ]}
+        ],
+        quiz: [
+          { q: '¿Cuál es la posición más rentable de la mesa en 6-Max?', opts: ['Small Blind (SB)', 'Button (BTN)', 'Cutoff (CO)'], ans: 1 },
+          { q: '¿Por qué EP (UTG) abre un rango mucho más cerrado que BTN?', opts: ['Porque paga más comisión', 'Porque quedan 5 jugadores por hablar y jugará casi siempre OOP', 'Porque las cartas altas salen menos'], ans: 1 }
+        ]
+      },
+      {
+        id: 2, num: 'Módulo 2', titulo: 'Open Raise (UOR)',
+        spotLink: 'CO_UOR', spotBtn: 'Ver tabla CO UOR',
+        secciones: [
+          { h: '1. Principios del Unopened Raise (UOR)', ul: [
+            'Nunca hagas Open Limp: Si sos el primero en entrar al bote, entrá subiendo para tener iniciativa y fold equity.',
+            'Sizings estándar: 2.5bb desde EP, MP, CO y BTN. Desde SB subí a 3bb para quitarle precio a BB.'
+          ]},
+          { h: '2. Uso del Randomizer en frecuencias mixtas', ul: [
+            'En tus tablas vas a ver manos al 50% (ej. A4s en EP o 33 en CO). Apretá Espacio para tirar el RNG (1–100): si sale <= 50, abris; si sale > 50, foldeás.'
+          ]}
+        ],
+        quiz: [
+          { q: '¿Cuál es el sizing recomendado cuando abrís desde SB vs BB?', opts: ['2bb', '3bb', '5bb'], ans: 1 },
+          { q: 'Si una mano tiene frecuencia 50% y el Randomizer tira 38, ¿qué hacés?', opts: ['Ejecutás la acción (Open)', 'Foldeás', 'Hacés Limp'], ans: 0 }
+        ]
+      },
+      {
+        id: 3, num: 'Módulo 3', titulo: '3-Bet IP vs OOP',
+        spotLink: 'BTN_3B_CO', spotBtn: 'Ver BTN 3B vs CO',
+        secciones: [
+          { h: '1. 3-Bet en Posición (IP — CO / BTN)', ul: [
+            'Sizing estándar: 3x la apertura del rival (ej. 2.5bb -> 7.5bb).',
+            'Rango lineal / semi-polarizado: Tenés rango de Call y 3-Beteás valor fuerte + bloqueadores (A5s-A3s, K9s, 76s).'
+          ]},
+          { h: '2. 3-Bet Fuera de Posición (OOP — SB / BB)', ul: [
+            'Sizing más grande: 4x en SB (10bb) y 4.5x en BB (11bb) para negar equity y reducir el SPR.',
+            'En SB jugás 3-Bet o Fold (casi 0% Call). En BB usás rango polarizado (valor fuerte + bluffs con bloqueadores).'
+          ]}
+        ],
+        quiz: [
+          { q: '¿Por qué el sizing de 3-Bet OOP (4x–4.5x) es mayor que IP (3x)?', opts: ['Para compensar la desventaja de posición y negar equity', 'Porque el bote es más chico', 'Para invitar a que paguen más jugadores'], ans: 0 },
+          { q: '¿Qué estrategia aplica SB frente a una apertura estándar en 6-Max?', opts: ['Limp / Call amplio', '3-Bet o Fold', 'Solo pagar pares'], ans: 1 }
+        ]
+      },
+      {
+        id: 4, num: 'Módulo 4', titulo: '4-Bet IP vs OOP y Plan vs 5-Bet',
+        spotLink: 'PLAN_4B_ALL', spotBtn: 'Ver Plan Completo de 4-Bet',
+        secciones: [
+          { h: '1. Sizings de 4-Bet según posición', ul: [
+            '4-Bet IP (ej. BTN vs SB/BB): Sizing chico de 2.2x – 2.3x.',
+            '4-Bet OOP (ej. EP/MP/CO vs BTN): Sizing más grande de 2.6x – 2.7x.'
+          ]},
+          { h: '2. División de rangos (Morado vs Rosa vs Azul)', ul: [
+            '4-Bet -> Call Push (Morado): Valor extremo (QQ+, AK) que paga feliz un 5-Bet Push.',
+            '4-Bet -> Fold vs Push (Rosa): Bluffs con bloqueadores (A5s, A4s, KQo, AJo) que foldean si el rival pushea.',
+            'Call 3-Bet (Azul): Manos medias con buena jugabilidad postflop (JJ-77, AQs, AJs, KQs).'
+          ]}
+        ],
+        quiz: [
+          { q: '¿Qué hacés con una mano marcada en Rosa (4B -> Fold) si el rival hace 5-Bet All-In?', opts: ['Pagás por pot odds', 'Foldeás', 'Hacés min-raise'], ans: 1 },
+          { q: '¿Cuál es el sizing típico de 4-Bet estando IP?', opts: ['2.3x el 3-Bet', '3.5x el 3-Bet', 'All-in directo con 100bb'], ans: 0 }
+        ]
+      },
+      {
+        id: 5, num: 'Módulo 5', titulo: 'Juego en Ciegas (SB y BB)',
+        spotLink: 'BB_VS_BTN', spotBtn: 'Ver defensa BB vs BTN',
+        secciones: [
+          { h: '1. Defensa de Big Blind (BB)', ul: [
+            'Pot Odds favorables: Ya tenés 1bb puesta. Contra BTN (2.5bb) necesitás ~28% de equity para pagar, defendiendo ~48% del rango total.',
+            'En BB vs SB (3bb): Jugás con posición todo el postflop, defendiendo casi todos los suited y conectores.'
+          ]},
+          { h: '2. Guerra de Ciegas desde SB', ul: [
+            'Abrís ~42% a 3bb. Si BB te 3-betea, defendés ~50% de tu rango entre 4-Bet (valor + A5s-A3s) y Call.'
+          ]}
+        ],
+        quiz: [
+          { q: '¿Por qué BB defiende un rango tan amplio (~48%) frente a un robo de BTN?', opts: ['Porque actúa último en el flop', 'Por las excelentes pot odds al tener ya 1bb puesta', 'Porque los pares bajos siempre ligan set'], ans: 1 },
+          { q: 'En BB vs SB, ¿quién tiene posición en el flop, turn y river?', opts: ['SB', 'BB', 'Se alterna'], ans: 1 }
+        ]
+      },
+      {
+        id: 6, num: 'Módulo 6', titulo: 'ROL y Explotación vs Fish',
+        spotLink: 'ROL_BTN', spotBtn: 'Ver tabla ROL BTN',
+        secciones: [
+          { h: '1. Raise Over Limpers (ROL)', ul: [
+            'Sizing base: 4bb + 1bb por cada limper adicional (5bb base en SB).',
+            'En EP/MP aislás ~17%, en CO ~26% y en BTN hasta ~35% para jugar heads-up con posición.'
+          ]},
+          { h: '2. Explotación contra Fishes', ul: [
+            'Eliminá los bluffs bajos de 3-Bet y 3-beteá lineal por valor ampliado (AJo, KQo, ATs, 88+).',
+            'Apostá grande por valor postflop cuando ligás Top Pair+ y evitá faroles puros contra calling stations.'
+          ]}
+        ],
+        quiz: [
+          { q: 'Si hay 2 limpers en la mesa y estás en BTN, ¿a qué sizing hacés ROL?', opts: ['3bb', '5bb (4bb + 1bb por limper extra)', '2.5bb'], ans: 1 },
+          { q: '¿Cómo ajustás tu rango de 3-Bet contra un fish que nunca foldea al 3-Bet?', opts: ['Agregás más bluffs suited bajos', 'Eliminás bluffs bajos y ampliás el valor lineal', 'Solo 3-beteás AA y KK'], ans: 1 }
+        ]
+      },
+      {
+        id: 7, num: 'Módulo 7', titulo: 'Flop: Texturas y C-Bet',
+        spotLink: 'BTN_UOR', spotBtn: 'Ver rango agresor BTN',
+        secciones: [
+          { h: '1. Boards Secos (ej. K♠ 7♦ 2♣ o A♦ 8♣ 3♠)', ul: [
+            'Ventaja de rango: Tenés muchos más Ases, Reyes y pares altos que el defensor de BB.',
+            'Estrategia GTO: C-Bet de rango (75%–100% frecuencia) con sizing chico de 25% a 33% del bote.'
+          ]},
+          { h: '2. Boards Coordinados (ej. J♠ T♦ 8♠ o 9♥ 7♣ 6♥)', ul: [
+            'Ventaja de nuts compartida o del defensor: BB tiene muchos sets, dobles y escaleras.',
+            'Estrategia GTO: C-Bet polarizada (menor frecuencia ~35%–45%) con sizing grande de 66% a 100%+.'
+          ]}
+        ],
+        quiz: [
+          { q: 'En un flop seco como A♠ 8♦ 3♣ (BTN vs BB), ¿qué estrategia de C-Bet predomina?', opts: ['Check con todo el rango', 'C-Bet alta frecuencia con sizing chico (25%–33%)', 'Overbet 150% con todo'], ans: 1 },
+          { q: 'En un board muy coordinado como 9♥ 8♣ 6♥, ¿cómo ajustás tu C-Bet?', opts: ['Apostás menos frecuencia pero más grande (polarizado)', 'Apostás 100% del rango a 25%', 'Nunca apostás proyectos'], ans: 0 }
+        ]
+      },
+      {
+        id: 8, num: 'Módulo 8', titulo: 'Check-Raise OOP con Doble Backdoor',
+        spotLink: 'BB_VS_BTN', spotBtn: 'Ver defensa BB vs BTN',
+        secciones: [
+          { h: '1. Selección en Flop (OOP — ej. BB vs BTN)', ul: [
+            'Candidatos ideales: Manos sin showdown value con Backdoor Flush Draw (BDFD) + Backdoor Straight Draw (BDSD) + overcard/bloqueador (ej. Q♠9♠ en K♠7♦4♣).',
+            'Sizing de x/r: 3.5x a 4x la apuesta del rival.'
+          ]},
+          { h: '2. Plan en Turn: Carta Dinámica vs Seca', ul: [
+            'Carta Dinámica (se abre color, escalera u overcard peligrosa): 2nd Barrel grande (66% – 100% pot) u Overbet (125%).',
+            'Carta Seca / Brick (ladrillo total, ej. 2♣ offsuit): Check / Give Up (rendirse) al no haberse abierto equity.'
+          ]},
+          { h: '3. Cuándo hacer Push en River tras x/r Flop + Barrel Turn', ul: [
+            'Cuándo SÍ pushear: Proyectos fallidos que NO bloquean los folds del rival, o con bloqueadores clave a sus calls fuertes (ej. As del color completado) y SPR ~0.7x–1.1x.',
+            'Cuándo NO pushear: Si ligaste pareja media con showdown value o si bloqueás exactamente las cartas que el rival va a foldear.'
+          ]}
+        ],
+        quiz: [
+          { q: 'Hiciste x/r en flop con doble backdoor y cae un 2♣ (brick total en turn). ¿Cuál es el plan estándar?', opts: ['Overbet 150% igual', 'Check / Give Up (rendirse al no abrirse equity)', 'Min-bet 10%'], ans: 1 },
+          { q: 'En river, tras x/r flop y barrelear turn, ¿cuándo es mejor pushear de farol?', opts: ['Cuando bloqueás el rango de fold del rival', 'Cuando tu mano fallida NO bloquea los folds del rival o bloquea sus nuts/calls fuertes', 'Siempre que tengas pareja media'], ans: 1 }
+        ]
+      },
+      {
+        id: 9, num: 'Módulo 9', titulo: '3-Bet Pots IP y OOP',
+        spotLink: 'PLAN_3B_IP', spotBtn: 'Ver Plan 3-Bet IP',
+        secciones: [
+          { h: '1. Dinámica de SPR bajo (~3.7 a 4)', ul: [
+            'Con Top Pair Top Kicker u Overpair ya estás comprometido para jugar por stacks en 2 o 3 calles.',
+            'Apuestas de 25%–33% en flop + 50% en turn dejan un shove cómodo en river.'
+          ]},
+          { h: '2. 3-Bettor IP vs OOP', ul: [
+            'IP (BTN vs CO): C-Bet chica (25%–33%) con alta frecuencia en boards altos/medios.',
+            'OOP (SB vs BTN): En boards bajos/conectados (8♠6♦5♣), checkeá con frecuencia (incluso Overpairs) para proteger tu rango.'
+          ]}
+        ],
+        quiz: [
+          { q: '¿Por qué en 3-Bet Pots se usan sizings de C-Bet más chicos (25%–33%) en flop?', opts: ['Porque el SPR es bajo (~3.7) y alcanza para meter todo el stack en 3 calles', 'Porque está prohibido apostar más de 50%', 'Para que el rival ligue gratis'], ans: 0 },
+          { q: 'Sos 3-Bettor OOP (SB vs BTN) y cae 7♠6♦5♣. ¿Qué hacés con gran parte de tu rango?', opts: ['C-Bet 100% con todo', 'Check frecuente (incluyendo Overpairs) porque el board favorece al caller IP', 'Open Shove 90bb'], ans: 1 }
+        ]
+      },
+      {
+        id: 10, num: 'Módulo 10', titulo: 'River: Valor Fino, Bluffs y Banca',
+        spotLink: 'PLAN_3B_OOP', spotBtn: 'Ver Plan 3-Bet OOP',
+        secciones: [
+          { h: '1. Polarización y Bloqueadores en River', ul: [
+            'Tu rango de apuesta grande (75%–125%+) debe ser polarizado: valor muy fuerte + faroles sin showdown value.',
+            'Elegí faroles que bloqueen el rango de Call del rival y NO bloqueen su rango de Fold.'
+          ]},
+          { h: '2. Gestión de Banca en tu Challenge', ul: [
+            'Mantené 30 a 40 cajas del nivel que jugás. Podés tomar shots de 3–5 cajas al subir de nivel con 35 cajas del nivel superior.'
+          ]}
+        ],
+        quiz: [
+          { q: '¿Cómo debe ser tu rango cuando apostás grande (75%–125%) en el river?', opts: ['Solo parejas medias', 'Polarizado: valor fuerte y faroles sin showdown value', 'Manos que quieren showdown barato'], ans: 1 },
+          { q: '¿Cuál es el colchón recomendado de cajas para jugar cash 6-Max?', opts: ['5 a 10 cajas', '30 a 40 cajas', '100 cajas obligatorias'], ans: 1 }
+        ]
+      },
+      {
+        id: 11, num: 'Módulo 11', titulo: 'Conteo de Combos y Bloqueadores',
+        spotLink: 'EP_VS_BTN', spotBtn: 'Ver 4B vs BTN (combos)',
+        secciones: [
+          { h: '1. La Regla: 6 — 4 — 12 (1.326 combos totales)', ul: [
+            'Parejas de mano (AA, QQ, 77): 6 combinaciones.',
+            'Manos Suited (AKs, 87s): 4 combinaciones.',
+            'Manos Offsuit (AKo, KQo): 12 combinaciones.'
+          ]},
+          { h: '2. Descuento por Bloqueadores', ul: [
+            'Si hay 1 carta bloqueada de una pareja, baja de 6 a 3 combos. Si hay 2 bloqueadas, queda solo 1 combo.',
+            'Para manos no pareja (ej. AK = 16 combos): si tenés un As en mano, baja a 12 combos (3 AKs + 9 AKo).'
+          ]}
+        ],
+        quiz: [
+          { q: '¿Cuántas combinaciones existen de una mano Offsuit (como AKo) sin bloqueadores?', opts: ['4 combos', '6 combos', '12 combos'], ans: 2 },
+          { q: 'Si tenés A♠ K♠ en tu mano, ¿cuántos combos de AA le quedan al rival?', opts: ['6 combos', '3 combos', '1 combo'], ans: 1 }
+        ]
+      },
+      {
+        id: 12, num: 'Módulo 12', titulo: 'Pot Odds, Equity y Regla del 4 y 2',
+        spotLink: null, spotBtn: null, calcOdds: true,
+        secciones: [
+          { h: '1. Pot Odds según Apuesta Rival', ul: [
+            '25% pot -> 16.7% equity | 33% pot -> 20% equity | 50% pot -> 25% equity | 75% pot -> 30% equity | 100% pot -> 33.3% equity.'
+          ]},
+          { h: '2. Regla del 4 y del 2', ul: [
+            'En Flop: Outs x 4 = Equity aproximada hasta el river (ej. 9 outs color x 4 = 36%).',
+            'En Turn: Outs x 2 = Equity aproximada en el river (ej. 9 outs color x 2 = 18%).'
+          ]}
+        ],
+        quiz: [
+          { q: 'El bote es $100 y el rival apuesta $50 (50% pot). ¿Qué equity mínima necesitás para pagar?', opts: ['50%', '25% ($50 / $200)', '33.3%'], ans: 1 },
+          { q: 'Tenés proyecto de escalera abierta (8 outs) en Flop. ¿Cuál es tu equity aproximada?', opts: ['16%', '32% (8 x 4)', '24%'], ans: 1 }
+        ]
+      }
+    ];
+
         let modActualId = 1;
     let acadCompletados = JSON.parse(localStorage.getItem('poker_acad_done_v1') || '[]');
 
