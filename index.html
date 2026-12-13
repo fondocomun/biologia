@@ -143,6 +143,7 @@
         <a id="linkSheetDrive" href="#" target="_blank" class="btn-sec" style="text-decoration:none;">📊 Ver mi Sheet</a>
         <button class="btn-sec" onclick="toggleFloatChart()">📈 Gráfica PT4</button>   
         <button class="btn-sec" onclick="toggleAcademia()">🎓 Academia</button>
+        <button class="btn-sec" onclick="toggleAcademia()">🎓 Academia</button>
         <button class="btn-sec" onclick="toggleRangos()">🃏 Tablas Preflop</button>
         <button class="btn-sec" onclick="toggleAdmin()">➕ Cargar Sesión</button>
         <button class="btn-sec" onclick="cerrarSesion()">Salir</button>
@@ -281,6 +282,42 @@
     </div>
     <div class="float-body">
       <canvas id="floatingChart" height="165"></canvas>
+    </div>
+  </div>
+  <div id="floatingCalcWidget" class="float-widget hidden" style="width: 315px; right: 20px; bottom: 220px;">
+    <div id="floatCalcHeader" class="float-header">
+      <span>⠿ 🧮 Pot Odds & Outs</span>
+      <button class="float-close" onclick="toggleFloatCalc()">✕</button>
+    </div>
+    <div class="float-body">
+      <div style="display:grid; grid-template-columns: 1fr 1fr; gap:8px;">
+        <div>
+          <label style="margin-top:0;">Bote Actual</label>
+          <input type="number" id="fCalcBote" value="10" step="0.5" oninput="actualizarMiniCalc()" style="margin-top:4px; padding:7px;">
+        </div>
+        <div>
+          <label style="margin-top:0;">Apuesta Rival</label>
+          <input type="number" id="fCalcApuesta" value="5" step="0.5" oninput="actualizarMiniCalc()" style="margin-top:4px; padding:7px;">
+        </div>
+        <div>
+          <label style="margin-top:2px;">Tus Outs (0–20)</label>
+          <input type="number" id="fCalcOuts" value="9" min="0" max="25" oninput="actualizarMiniCalc()" style="margin-top:4px; padding:7px;">
+        </div>
+        <div>
+          <label style="margin-top:2px;">Calle</label>
+          <select id="fCalcCalle" onchange="actualizarMiniCalc()" style="margin-top:4px; padding:7px;">
+            <option value="flop" selected>Flop (×4)</option>
+            <option value="turn">Turn (×2)</option>
+          </select>
+        </div>
+      </div>
+      <div style="display:flex; gap:4px; margin-top:8px;">
+        <button type="button" class="t-btn" style="flex:1;" onclick="setOutsCalc(4)">Gutshot (4)</button>
+        <button type="button" class="t-btn" style="flex:1;" onclick="setOutsCalc(8)">OESD (8)</button>
+        <button type="button" class="t-btn" style="flex:1;" onclick="setOutsCalc(9)">Color (9)</button>
+        <button type="button" class="t-btn" style="flex:1;" onclick="setOutsCalc(15)">Combo (15)</button>
+      </div>
+      <div id="fCalcRes" style="margin-top:8px; background:#1e293b; border:1px solid #334155; border-radius:8px; padding:9px; font-size:0.83rem; line-height:1.45;"></div>
     </div>
   </div>
 
@@ -1397,6 +1434,84 @@
         else if (idx === selIdx) b.classList.add('wrong');
       });
     }
+    const toggleFloatCalc = () => {
+      document.getElementById('floatingCalcWidget').classList.toggle('hidden');
+      actualizarMiniCalc();
+    };
+
+    function setOutsCalc(n) {
+      const inp = document.getElementById('fCalcOuts');
+      if (inp) {
+        inp.value = n;
+        actualizarMiniCalc();
+      }
+    }
+
+    function actualizarMiniCalc() {
+      const bote = Number(document.getElementById('fCalcBote')?.value) || 0;
+      const apuesta = Number(document.getElementById('fCalcApuesta')?.value) || 0;
+      const outs = Number(document.getElementById('fCalcOuts')?.value) || 0;
+      const calle = document.getElementById('fCalcCalle')?.value || 'flop';
+      const box = document.getElementById('fCalcRes');
+      if (!box) return;
+
+      if (apuesta <= 0) {
+        box.innerHTML = '<span style="color:var(--muted);">Ingresá una apuesta mayor a 0.</span>';
+        return;
+      }
+
+      const boteTotal = bote + apuesta + apuesta;
+      const eqNecesaria = (apuesta / boteTotal) * 100;
+      const ratio = ((bote + apuesta) / apuesta).toFixed(2);
+      const mult = calle === 'flop' ? 4 : 2;
+      const miEquity = Math.min(100, outs * mult);
+      const esRentable = miEquity >= eqNecesaria;
+
+      box.innerHTML = `
+        <div style="display:flex; justify-content:space-between;">
+          <span>Pot Odds: <strong>${ratio} : 1</strong></span>
+          <span>Req: <strong style="color:#38bdf8;">${eqNecesaria.toFixed(1)}%</strong></span>
+        </div>
+        <div style="display:flex; justify-content:space-between; margin-top:4px;">
+          <span>Tu Equity (${outs} outs):</span>
+          <strong style="color:${esRentable ? '#10b981' : '#ef4444'};">~${miEquity.toFixed(0)}% (${esRentable ? '+EV Call' : '-EV Fold'})</strong>
+        </div>
+      `;
+    }
+
+    (function habilitarArrastreCalc() {
+      const box = document.getElementById('floatingCalcWidget');
+      const handle = document.getElementById('floatCalcHeader');
+      if (!box || !handle) return;
+      let arrastrando = false, inicioX = 0, inicioY = 0, posX = 0, posY = 0;
+
+      handle.addEventListener('pointerdown', (e) => {
+        if (e.target.tagName === 'BUTTON') return;
+        arrastrando = true;
+        const rect = box.getBoundingClientRect();
+        box.style.bottom = 'auto';
+        box.style.right = 'auto';
+        box.style.left = rect.left + 'px';
+        box.style.top = rect.top + 'px';
+        inicioX = e.clientX;
+        inicioY = e.clientY;
+        posX = rect.left;
+        posY = rect.top;
+        handle.setPointerCapture(e.pointerId);
+      });
+
+      handle.addEventListener('pointermove', (e) => {
+        if (!arrastrando) return;
+        const dx = e.clientX - inicioX;
+        const dy = e.clientY - inicioY;
+        const maxX = window.innerWidth - box.offsetWidth;
+        const maxY = window.innerHeight - box.offsetHeight;
+        box.style.left = Math.max(0, Math.min(maxX, posX + dx)) + 'px';
+        box.style.top = Math.max(0, Math.min(maxY, posY + dy)) + 'px';
+      });
+
+      handle.addEventListener('pointerup', () => { arrastrando = false; });
+    })();
 
   </script>
 </body>
