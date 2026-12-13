@@ -244,6 +244,18 @@
         </div>
       </div>
     </div>
+    <div id="academiaPanel" class="card hidden">
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:10px;">
+        <div>
+          <h3 style="margin:0;">🎓 Academia GTO & Explotativa (12 Módulos)</h3>
+          <span id="acadProgressTxt" style="font-size:0.8rem; color:var(--muted);">Progreso: 0 / 12 módulos completados</span>
+        </div>
+        <button type="button" class="btn-sec" onclick="resetAcademiaProgreso()">↺ Reiniciar Progreso</button>
+      </div>
+
+      <div id="acadGrid" class="acad-grid"></div>
+      <div id="acadViewer" class="acad-content"></div>
+    </div>
 
     <div class="card"><div class="chart-box"><canvas id="bankrollChart"></canvas></div></div>
 
