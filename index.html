@@ -146,6 +146,7 @@
         <button class="btn-sec" onclick="toggleAcademia()">🎓 Academia</button>
         <button class="btn-sec" onclick="toggleFloatCalc()">🧮 Calc</button>
         <button class="btn-sec" onclick="toggleRangos()">🃏 Tablas Preflop</button>
+        <button class="btn-sec" onclick="toggleAnalizador()">🔍 Analizador Mano</button>
         <button class="btn-sec" onclick="toggleAdmin()">➕ Cargar Sesión</button>
         <button class="btn-sec" onclick="cerrarSesion()">Salir</button>
       </div>
@@ -257,6 +258,52 @@
 
       <div id="acadGrid" class="acad-grid"></div>
       <div id="acadViewer" class="acad-content"></div>
+    </div>
+    <div id="analizadorPanel" class="card hidden">
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:12px;">
+        <div>
+          <h3 style="margin:0;">🔍 Analizador de Mano Paso a Paso (Estudio Off-Table)</h3>
+          <span style="font-size:0.78rem; color:var(--muted);">Tocá un casillero y elegí carta para simular Equity, Outs y EV calle por calle.</span>
+        </div>
+        <div style="display:flex; gap:6px;">
+          <button type="button" class="btn-sec" onclick="manoAleatoriaAnalizador()">🎲 Mano Random</button>
+          <button type="button" class="btn-sec" onclick="limpiarAnalizador()">🗑️ Limpiar</button>
+        </div>
+      </div>
+
+      <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap:14px;">
+        <div style="background:#0f172a; border:1px solid #334155; border-radius:10px; padding:12px;">
+          <div style="font-size:0.75rem; color:#38bdf8; font-weight:bold; margin-bottom:6px;">1. TU MANO (HERO)</div>
+          <div id="slotsHero" style="display:flex; gap:8px; margin-bottom:12px;"></div>
+
+          <div style="font-size:0.75rem; color:#10b981; font-weight:bold; margin-bottom:6px;">2. BOARD (FLOP • TURN • RIVER)</div>
+          <div id="slotsBoard" style="display:flex; gap:6px; flex-wrap:wrap; margin-bottom:12px;"></div>
+
+          <div style="font-size:0.75rem; color:var(--muted); font-weight:bold; margin-bottom:6px;">3. SELECTOR RÁPIDO DE CARTA</div>
+          <div id="pickerRanks" style="display:grid; grid-template-columns: repeat(7, 1fr); gap:4px; margin-bottom:6px;"></div>
+          <div id="pickerSuits" style="display:grid; grid-template-columns: repeat(4, 1fr); gap:6px;"></div>
+        </div>
+
+        <div style="background:#0f172a; border:1px solid #334155; border-radius:10px; padding:12px; display:flex; flex-direction:column; justify-content:space-between;">
+          <div>
+            <div style="font-size:0.75rem; color:#fde68a; font-weight:bold; margin-bottom:8px;">4. BOTE Y APUESTA EN LA CALLE ACTUAL</div>
+            <div style="display:grid; grid-template-columns: 1fr 1fr; gap:8px; margin-bottom:12px;">
+              <div>
+                <label style="margin-top:0;">Bote Actual (bb / $)</label>
+                <input type="number" id="anBote" value="12" step="0.5" oninput="evaluarManoPasoAPaso()" style="margin-top:4px; padding:7px;">
+              </div>
+              <div>
+                <label style="margin-top:0;">Apuesta Rival (bb / $)</label>
+                <input type="number" id="anApuesta" value="6" step="0.5" oninput="evaluarManoPasoAPaso()" style="margin-top:4px; padding:7px;">
+              </div>
+            </div>
+            <div id="anResultados" style="background:#1e293b; border:1px solid #475569; border-radius:8px; padding:12px; font-size:0.86rem; line-height:1.55;"></div>
+          </div>
+          <div style="font-size:0.74rem; color:#94a3b8; margin-top:10px;">
+            ⚠️ Uso exclusivo fuera de sesión para estudio y revisión de manos.
+          </div>
+        </div>
+      </div>
     </div>
 
     <div class="card"><div class="chart-box"><canvas id="bankrollChart"></canvas></div></div>
@@ -1542,6 +1589,254 @@
         actualizarMiniCalc();
       }
     })();
+    /* --- ANALIZADOR DE MANO PASO A PASO (EVALUADOR + MONTE CARLO) --- */
+    const AN_RANKS = ['A','K','Q','J','T','9','8','7','6','5','4','3','2'];
+    const AN_SUITS = [
+      { code: 's', sym: '♠', color: '#e2e8f0' },
+      { code: 'h', sym: '♥', color: '#ef4444' },
+      { code: 'd', sym: '♦', color: '#38bdf8' },
+      { code: 'c', sym: '♣', color: '#10b981' }
+    ];
+    let anSlots = [null, null, null, null, null, null, null];
+    let anSlotActivo = 0;
+    let anRankTemp = 'A';
+
+    const toggleAnalizador = () => {
+      document.getElementById('analizadorPanel').classList.toggle('hidden');
+      renderAnalizadorUI();
+      evaluarManoPasoAPaso();
+    };
+
+    function limpiarAnalizador() {
+      anSlots = [null, null, null, null, null, null, null];
+      anSlotActivo = 0;
+      renderAnalizadorUI();
+      evaluarManoPasoAPaso();
+    }
+
+    function manoAleatoriaAnalizador() {
+      const mazo = [];
+      AN_RANKS.forEach(r => AN_SUITS.forEach(s => mazo.push(r + s.code)));
+      for (let i = mazo.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [mazo[i], mazo[j]] = [mazo[j], mazo[i]];
+      }
+      anSlots = [mazo[0], mazo[1], mazo[2], mazo[3], mazo[4], null, null];
+      anSlotActivo = 5;
+      renderAnalizadorUI();
+      evaluarManoPasoAPaso();
+    }
+
+    function renderAnalizadorUI() {
+      const heroBox = document.getElementById('slotsHero');
+      const boardBox = document.getElementById('slotsBoard');
+      const ranksBox = document.getElementById('pickerRanks');
+      const suitsBox = document.getElementById('pickerSuits');
+      if (!heroBox) return;
+
+      const nombres = ['Mano 1', 'Mano 2', 'Flop 1', 'Flop 2', 'Flop 3', 'Turn', 'River'];
+      heroBox.innerHTML = '';
+      boardBox.innerHTML = '';
+
+      anSlots.forEach((carta, idx) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        const activa = idx === anSlotActivo;
+        btn.style.cssText = `min-width:54px; height:58px; border-radius:8px; cursor:pointer; font-weight:800; font-size:0.95rem; display:flex; flex-direction:column; align-items:center; justify-content:center; background:${activa ? 'rgba(56,189,248,0.18)' : '#1e293b'}; border:2px solid ${activa ? '#38bdf8' : '#475569'}; color:#f8fafc;`;
+        if (carta) {
+          const sObj = AN_SUITS.find(x => x.code === carta[1]);
+          btn.innerHTML = `<span style="color:${sObj.color}; font-size:1.05rem;">${carta[0]}${sObj.sym}</span><span style="font-size:0.6rem; color:#94a3b8;">${nombres[idx]}</span>`;
+        } else {
+          btn.innerHTML = `<span style="color:#64748b;">+</span><span style="font-size:0.6rem; color:#94a3b8;">${nombres[idx]}</span>`;
+        }
+        btn.onclick = () => {
+          if (carta && activa) {
+            anSlots[idx] = null;
+          } else {
+            anSlotActivo = idx;
+          }
+          renderAnalizadorUI();
+          evaluarManoPasoAPaso();
+        };
+        if (idx < 2) heroBox.appendChild(btn);
+        else boardBox.appendChild(btn);
+      });
+
+      ranksBox.innerHTML = '';
+      AN_RANKS.forEach(r => {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 't-btn';
+        b.style.padding = '6px 2px';
+        b.style.fontWeight = 'bold';
+        if (r === anRankTemp) b.style.borderColor = '#38bdf8';
+        b.innerText = r;
+        b.onclick = () => { anRankTemp = r; renderAnalizadorUI(); };
+        ranksBox.appendChild(b);
+      });
+
+      suitsBox.innerHTML = '';
+      AN_SUITS.forEach(s => {
+        const cartaCand = anRankTemp + s.code;
+        const usada = anSlots.includes(cartaCand);
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 't-btn';
+        b.disabled = usada;
+        b.style.cssText = `padding:7px; font-size:0.95rem; font-weight:bold; color:${usada ? '#475569' : s.color}; opacity:${usada ? '0.45' : '1'};`;
+        b.innerText = `${anRankTemp}${s.sym}`;
+        b.onclick = () => {
+          anSlots[anSlotActivo] = cartaCand;
+          const sig = anSlots.findIndex((c, i) => i > anSlotActivo && c === null);
+          if (sig !== -1) anSlotActivo = sig;
+          renderAnalizadorUI();
+          evaluarManoPasoAPaso();
+        };
+        suitsBox.appendChild(b);
+      });
+    }
+    function scoreMano7(cartas) {
+      const vals = cartas.map(c => 14 - AN_RANKS.indexOf(c[0])).sort((a, b) => b - a);
+      const suits = cartas.map(c => c[1]);
+      const cntV = {}, cntS = {};
+      vals.forEach(v => cntV[v] = (cntV[v] || 0) + 1);
+      suits.forEach(s => cntS[s] = (cntS[s] || 0) + 1);
+
+      const flushSuit = Object.keys(cntS).find(s => cntS[s] >= 5);
+      const getStraightHigh = (arr) => {
+        const u = [...new Set(arr)].sort((a, b) => b - a);
+        if (u.includes(14)) u.push(1);
+        let run = 1;
+        for (let i = 0; i < u.length - 1; i++) {
+          if (u[i] - u[i + 1] === 1) {
+            run++;
+            if (run >= 5) return u[i - 3];
+          } else run = 1;
+        }
+        return 0;
+      };
+
+      if (flushSuit) {
+        const fVals = cartas.filter(c => c[1] === flushSuit).map(c => 14 - AN_RANKS.indexOf(c[0]));
+        const sf = getStraightHigh(fVals);
+        if (sf) return 8000000 + sf;
+      }
+
+      const grupos = Object.entries(cntV).map(([v, c]) => ({ v: Number(v), c }))
+        .sort((a, b) => b.c - a.c || b.v - a.v);
+
+      if (grupos[0].c === 4) return 7000000 + grupos[0].v * 100 + grupos[1].v;
+      if (grupos[0].c === 3 && grupos[1]?.c >= 2) return 6000000 + grupos[0].v * 100 + grupos[1].v;
+      if (flushSuit) {
+        const fVals = cartas.filter(c => c[1] === flushSuit).map(c => 14 - AN_RANKS.indexOf(c[0])).sort((a, b) => b - a);
+        return 5000000 + fVals[0] * 10000 + fVals[1] * 1000 + fVals[2] * 100 + fVals[3] * 10 + fVals[4];
+      }
+      const st = getStraightHigh(vals);
+      if (st) return 4000000 + st;
+      if (grupos[0].c === 3) return 3000000 + grupos[0].v * 1000 + (grupos[1]?.v || 0) * 20 + (grupos[2]?.v || 0);
+      if (grupos[0].c === 2 && grupos[1]?.c === 2) return 2000000 + grupos[0].v * 1000 + grupos[1].v * 20 + (grupos[2]?.v || 0);
+      if (grupos[0].c === 2) return 1000000 + grupos[0].v * 5000 + (grupos[1]?.v || 0) * 200 + (grupos[2]?.v || 0) * 15 + (grupos[3]?.v || 0);
+      return vals[0] * 5000 + (vals[1] || 0) * 300 + (vals[2] || 0) * 20 + (vals[3] || 0) * 2 + (vals[4] || 0);
+    }
+
+    function nombreJugada(score) {
+      const cat = Math.floor(score / 1000000);
+      return ['Carta Alta', 'Pareja', 'Doble Pareja', 'Trío (Set/Trips)', 'Escalera', 'Color (Flush)', 'Full House', 'Poker', 'Escalera de Color'][cat] || 'Carta Alta';
+    }
+
+    function detectarProyectosYOuts(hero, board) {
+      if (board.length < 3 || board.length >= 5) return { outs: 0, tags: [] };
+      const usadas = new Set([...hero, ...board]);
+      const baseCat = Math.floor(scoreMano7([...hero, ...board]) / 1000000);
+      let outsMejora = 0;
+      const tags = [];
+
+      const cntS = {};
+      [...hero, ...board].forEach(c => cntS[c[1]] = (cntS[c[1]] || 0) + 1);
+      if (Object.values(cntS).some(c => c === 4)) tags.push('Proyecto de Color (9 outs)');
+
+      AN_RANKS.forEach(r => {
+        AN_SUITS.forEach(s => {
+          const c = r + s.code;
+          if (!usadas.has(c)) {
+            const nuevaCat = Math.floor(scoreMano7([...hero, ...board, c]) / 1000000);
+            if (nuevaCat > baseCat) outsMejora++;
+          }
+        });
+      });
+
+      if (outsMejora >= 8 && !tags.length) tags.push('Proyecto de Escalera / Dobles');
+      else if (outsMejora >= 4 && !tags.length) tags.push('Gutshot / Outs a Dobles');
+      return { outs: outsMejora, tags };
+    }
+
+    function evaluarManoPasoAPaso() {
+      const box = document.getElementById('anResultados');
+      if (!box) return;
+      const hero = anSlots.slice(0, 2).filter(Boolean);
+      const board = anSlots.slice(2, 7).filter(Boolean);
+
+      if (hero.length < 2) {
+        box.innerHTML = '<span style="color:var(--muted);">Seleccioná tus <strong>2 cartas de Hero</strong> para comenzar la simulación.</span>';
+        return;
+      }
+
+      const calleNom = board.length === 0 ? 'Preflop' : board.length === 3 ? 'Flop' : board.length === 4 ? 'Turn' : board.length === 5 ? 'River' : 'Board Incompleto';
+      const scoreActual = scoreMano7([...hero, ...board]);
+      const jugadaTxt = nombreJugada(scoreActual);
+      const proy = detectarProyectosYOuts(hero, board);
+
+      const usadas = new Set([...hero, ...board]);
+      const mazoRest = [];
+      AN_RANKS.forEach(r => AN_SUITS.forEach(s => {
+        const c = r + s.code;
+        if (!usadas.has(c)) mazoRest.push(c);
+      }));
+
+      const faltanBoard = Math.max(0, 5 - board.length);
+      const iteraciones = 2500;
+      let ganadas = 0, empates = 0;
+
+      for (let it = 0; it < iteraciones; it++) {
+        const idxPick = [];
+        while (idxPick.length < 2 + faltanBoard) {
+          const r = Math.floor(Math.random() * mazoRest.length);
+          if (!idxPick.includes(r)) idxPick.push(r);
+        }
+        const villano = [mazoRest[idxPick[0]], mazoRest[idxPick[1]]];
+        const runout = idxPick.slice(2).map(i => mazoRest[i]);
+        const fullBoard = [...board, ...runout];
+
+        const sHero = scoreMano7([...hero, ...fullBoard]);
+        const sVill = scoreMano7([...villano, ...fullBoard]);
+        if (sHero > sVill) ganadas++;
+        else if (sHero === sVill) empates++;
+      }
+
+      const equity = (((ganadas + empates * 0.5) / iteraciones) * 100);
+      const bote = Number(document.getElementById('anBote')?.value) || 0;
+      const apuesta = Number(document.getElementById('anApuesta')?.value) || 0;
+      const eqReq = apuesta > 0 ? (apuesta / (bote + apuesta + apuesta)) * 100 : 0;
+      const evOk = equity >= eqReq;
+
+      box.innerHTML = `
+        <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid #334155; padding-bottom:6px; margin-bottom:8px;">
+          <span style="color:#38bdf8; font-weight:bold;">Calle: ${calleNom}</span>
+          <span style="background:#0f172a; padding:2px 8px; border-radius:6px; border:1px solid #334155;">Mano: <strong>${jugadaTxt}</strong></span>
+        </div>
+        <div style="display:flex; justify-content:space-between; margin-bottom:6px;">
+          <span>Equity vs Rango Aleatorio:</span>
+          <strong style="font-size:1.05rem; color:${equity >= 50 ? '#10b981' : '#f59e0b'};">${equity.toFixed(1)}%</strong>
+        </div>
+        ${proy.outs > 0 ? `<div style="margin-bottom:6px; color:#6ee7b7;">🎯 Outs que mejoran categoría: <strong>${proy.outs} outs</strong> ${proy.tags.length ? `(${proy.tags.join(', ')})` : ''}</div>` : ''}
+        ${apuesta > 0 ? `
+          <div style="margin-top:8px; padding-top:8px; border-top:1px solid #334155; display:flex; justify-content:space-between;">
+            <span>Pot Odds Req: <strong>${eqReq.toFixed(1)}%</strong></span>
+            <strong style="color:${evOk ? '#10b981' : '#ef4444'};">${evOk ? '✅ +EV Call' : '❌ -EV Fold'}</strong>
+          </div>
+        ` : ''}
+      `;
+    }
 
   </script>
 </body>
