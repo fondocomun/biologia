@@ -993,7 +993,7 @@
     };
 
 
-    let rangosGuardados = JSON.parse(localStorage.getItem('poker_rangos_v6') || 'null') || construirRangosIniciales();
+    let rangosGuardados = JSON.parse(localStorage.getItem('poker_rangos_v7') || 'null') || construirRangosIniciales();
 
     function construirRangosIniciales() {
       const res = {};
@@ -1058,7 +1058,7 @@
     function resetRangosDefault() {
       if (!confirm('¿Restablecer todas las tablas y frecuencias a los valores por defecto?')) return;
       rangosGuardados = construirRangosIniciales();
-      localStorage.setItem('poker_rangos_v6', JSON.stringify(rangosGuardados));
+      localStorage.setItem('poker_rangos_v7', JSON.stringify(rangosGuardados));
       renderMatrizRangos();
     }
 
@@ -1130,7 +1130,7 @@
             const fSel = Number(document.getElementById('pincelFreq').value) || 100;
             if (pincelActual === 'fold') delete rangosGuardados[spotActual][mano];
             else rangosGuardados[spotActual][mano] = { a: pincelActual, f: fSel };
-            localStorage.setItem('poker_rangos_v6', JSON.stringify(rangosGuardados));
+            localStorage.setItem('poker_rangos_v7', JSON.stringify(rangosGuardados));
             renderMatrizRangos();
           };
           grid.appendChild(cell);
