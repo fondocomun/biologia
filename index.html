@@ -166,28 +166,48 @@
       </div>
       <div class="progress-bar"><div id="progressFill" class="progress-fill">0%</div></div>
     </div>
+    <div class="card" id="multiBancaCard">
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
+        <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+          <h3 style="margin:0; font-size:0.95rem;">🏦 Bancas en Paralelo por Sala</h3>
+          <span style="background:#0f172a; border:1px solid #334155; padding:3px 8px; border-radius:6px; font-size:0.78rem; color:#fde68a;">
+            1 pt PPPoker = $<strong id="cotizacionPppTxt">308</strong>
+            <button type="button" class="btn-edit" onclick="editarCotizacionPpp()" title="Editar cotización del punto">✏️</button>
+          </span>
+        </div>
+        <button type="button" class="btn-sec" style="font-size:0.76rem; padding:5px 9px;" onclick="agregarNuevaPlataforma()">➕ Nueva App / Sala</button>
+      </div>
+      <div id="gridBancasApps" class="grid"></div>
+    </div>
 
     <div id="adminPanel" class="card hidden">
       <h3 style="margin-top:0;">➕ Registrar Nueva Sesión</h3>
       <form id="sessionForm">
-        <div class="form-grid">
+               <div class="form-grid">
           <div><label>Fecha</label><input type="date" id="fecha" required></div>
           <div><label>Hora Inicio</label><input type="time" id="hora" required></div>
           <div><label>Duración (HH:MM)</label><input type="text" id="duracion" placeholder="01:15" required></div>
-          <div><label>Mesas Simultáneas</label><input type="number" id="mesas" value="4" min="1" max="16" required></div>
-          <div>
-            <label>Nivel / Valor Caja ($)</label>
-            <select id="valorCaja">
-              <option value="5000" selected>NL5000 ($5.000)</option>
-              <option value="20000">NL20000 ($20.000)</option>
-              <option value="10000">NL10000 ($10.000)</option>
-              <option value="2000">NL2000 ($2.000)</option>
-            </select>
+          <div><label>Mesas Totales</label><input type="number" id="mesas" value="1" min="1" max="16" oninput="generarFilasMesas()" required></div>
+          <div id="wrapPlataformaSingle">
+            <label>App / Sala</label>
+            <select id="plataformaSingle" onchange="actualizarEtiquetaUnidadSingle()"></select>
           </div>
-          <div><label>Recargas ($)</label><input type="number" step="0.01" id="recargas" value="0"></div>
-          <div><label>Saldo Final ($)</label><input type="number" step="0.01" id="saldoFinal" placeholder="Ej: 165000" required></div>
-          <div><label>Manos Jugadas</label><input type="number" id="manos" placeholder="Ej: 244" required></div>
+          <div id="wrapNivelSingle">
+            <label id="lblNivelSingle">Nivel / Valor Caja</label>
+            <input type="number" step="0.01" id="valorCaja" value="50" required>
+          </div>
+          <div><label>Recargas ($ o pts)</label><input type="number" step="0.01" id="recargas" value="0"></div>
+          <div id="wrapSaldoFinalSingle">
+            <label id="lblSaldoFinalSingle">Saldo Final Sala</label>
+            <input type="number" step="0.01" id="saldoFinal" placeholder="Ej: 520" required>
+          </div>
+          <div id="wrapManosSingle">
+            <label>Manos Jugadas</label>
+            <input type="number" id="manos" placeholder="Ej: 244" required>
+          </div>
         </div>
+        <div id="contenedorMesasMulti" class="hidden" style="background:#0f172a; border:1px solid #334155; border-radius:10px; padding:12px; margin-top:10px;"></div>
+
         <label>Notas / Corte de semana</label>
         <input type="text" id="notas" placeholder="Ej: fin de la 4ta semana">
         <button type="submit" class="btn-main" id="btnGuardar">Guardar Sesión en mi Drive</button>
@@ -307,7 +327,10 @@
       </div>
     </div>
 
-    <div class="card"><div class="chart-box"><canvas id="bankrollChart"></canvas></div></div>
+       <div class="card">
+      <div id="tabsGraficaApps" style="display:flex; gap:6px; flex-wrap:wrap; margin-bottom:10px;"></div>
+      <div class="chart-box"><canvas id="bankrollChart"></canvas></div>
+    </div>
 
     <div class="card" style="overflow-x:auto;">
       <h3 style="margin-top:0;">📋 Historial de Sesiones</h3>
@@ -1982,6 +2005,345 @@
         tirarFloatRng();
       }
     })();
+    /* --- SISTEMA MULTI-APP EN PARALELO (PPPOKER PTS + CAP $ + OTRAS SALAS) --- */
+    let COTIZACION_PPP = Number(localStorage.getItem('poker_cotiz_ppp')) || 308;
+    let PLATAFORMAS_CFG = JSON.parse(localStorage.getItem('poker_plataformas_cfg') || 'null') || [
+      { id: 'PPPoker', nombre: 'PPPoker', unidad: 'pts', bancaInicial: 0 },
+      { id: 'CAP', nombre: 'CAP', unidad: '$', bancaInicial: 0 }
+    ];
+    let graficaAppActiva = 'GLOBAL';
+
+    function guardarCfgPlataformas() {
+      localStorage.setItem('poker_cotiz_ppp', String(COTIZACION_PPP));
+      localStorage.setItem('poker_plataformas_cfg', JSON.stringify(PLATAFORMAS_CFG));
+    }
+
+    function fmtValorApp(val, unidad) {
+      const n = Number(val) || 0;
+      if (unidad === 'pts') return `${n.toLocaleString('es-AR', { maximumFractionDigits: 1 })} pts`;
+      return `$${Math.round(n).toLocaleString('es-AR')}`;
+    }
+
+    function editarCotizacionPpp() {
+      const ent = prompt('Cotización actual de 1 punto de PPPoker en pesos ($):', COTIZACION_PPP);
+      if (!ent) return;
+      const num = Number(ent.replace(',', '.'));
+      if (isNaN(num) || num <= 0) return alert('Ingresá un valor válido mayor a 0.');
+      COTIZACION_PPP = num;
+      guardarCfgPlataformas();
+      actualizarVistaMultiApp();
+    }
+
+    function agregarNuevaPlataforma() {
+      const nombre = prompt('Nombre de la nueva plataforma/app (ej: GGPoker, Casino Club, WPT):');
+      if (!nombre || !nombre.trim()) return;
+      const nomClean = nombre.trim();
+      if (PLATAFORMAS_CFG.some(p => p.nombre.toLowerCase() === nomClean.toLowerCase())) {
+        return alert('Esa plataforma ya existe.');
+      }
+      const esPts = confirm('¿Esta plataforma funciona en PUNTOS (pts)?\n\nAceptar = Puntos (pts)\nCancelar = Pesos ($)');
+      const bIni = Number(prompt(`Banca inicial en ${nomClean} (${esPts ? 'pts' : '$'}):`, '0')) || 0;
+      PLATAFORMAS_CFG.push({ id: nomClean, nombre: nomClean, unidad: esPts ? 'pts' : '$', bancaInicial: bIni });
+      guardarCfgPlataformas();
+      poblarSelectsPlataformas();
+      actualizarVistaMultiApp();
+    }
+
+    function editarBancaInicialApp(appId) {
+      const app = PLATAFORMAS_CFG.find(p => p.id === appId);
+      if (!app) return;
+      const ent = prompt(`Banca inicial de ${app.nombre} (${app.unidad}):`, app.bancaInicial);
+      if (ent === null) return;
+      const num = Number(ent.replace(',', '.'));
+      if (isNaN(num)) return alert('Número inválido.');
+      app.bancaInicial = num;
+      guardarCfgPlataformas();
+      actualizarVistaMultiApp();
+    }
+
+    function poblarSelectsPlataformas() {
+      const selSingle = document.getElementById('plataformaSingle');
+      if (selSingle) {
+        const prev = selSingle.value;
+        selSingle.innerHTML = PLATAFORMAS_CFG.map(p => `<option value="${p.id}">${p.nombre} (${p.unidad})</option>`).join('');
+        if (prev && PLATAFORMAS_CFG.some(p => p.id === prev)) selSingle.value = prev;
+        actualizarEtiquetaUnidadSingle();
+      }
+    }
+
+    function actualizarEtiquetaUnidadSingle() {
+      const id = document.getElementById('plataformaSingle')?.value;
+      const app = PLATAFORMAS_CFG.find(p => p.id === id) || PLATAFORMAS_CFG[0];
+      const lblN = document.getElementById('lblNivelSingle');
+      const lblS = document.getElementById('lblSaldoFinalSingle');
+      if (lblN) lblN.innerText = `Nivel / Valor Caja (${app.unidad})`;
+      if (lblS) lblS.innerText = `Saldo Final ${app.nombre} (${app.unidad})`;
+    }
+
+    function generarFilasMesas() {
+      const cant = Math.max(1, Math.min(16, parseInt(document.getElementById('mesas')?.value) || 1));
+      const box = document.getElementById('contenedorMesasMulti');
+      const wSingle = ['wrapPlataformaSingle', 'wrapNivelSingle', 'wrapSaldoFinalSingle', 'wrapManosSingle'];
+      if (!box) return;
+
+      if (cant <= 1) {
+        box.classList.add('hidden');
+        box.innerHTML = '';
+        wSingle.forEach(id => document.getElementById(id)?.classList.remove('hidden'));
+        document.getElementById('valorCaja').required = true;
+        document.getElementById('saldoFinal').required = true;
+        document.getElementById('manos').required = true;
+        return;
+      }
+
+      wSingle.forEach(id => document.getElementById(id)?.classList.add('hidden'));
+      document.getElementById('valorCaja').required = false;
+      document.getElementById('saldoFinal').required = false;
+      document.getElementById('manos').required = false;
+      box.classList.remove('hidden');
+
+      const optsApp = PLATAFORMAS_CFG.map(p => `<option value="${p.id}">${p.nombre} (${p.unidad})</option>`).join('');
+      let html = `<div style="font-size:0.78rem; color:#38bdf8; font-weight:bold; margin-bottom:8px;">📋 Detalle Individual por Mesa (${cant} mesas — podés mezclar apps y niveles)</div>`;
+      for (let i = 1; i <= cant; i++) {
+        html += `
+          <div style="display:grid; grid-template-columns: 62px 1.2fr 1fr 0.9fr 1.1fr; gap:6px; align-items:center; margin-bottom:6px;">
+            <span style="font-size:0.78rem; font-weight:bold; color:#cbd5e1;">Mesa ${i}</span>
+            <select class="mm-app" onchange="recalcularResumenMesas()" style="margin:0; padding:6px; font-size:0.8rem;">${optsApp}</select>
+            <input type="number" step="0.01" class="mm-nivel" placeholder="Nivel/Caja" oninput="recalcularResumenMesas()" style="margin:0; padding:6px; font-size:0.8rem;" required>
+            <input type="number" class="mm-manos" placeholder="Manos" oninput="recalcularResumenMesas()" style="margin:0; padding:6px; font-size:0.8rem;" required>
+            <input type="number" step="0.01" class="mm-neto" placeholder="Neto (+/-)" oninput="recalcularResumenMesas()" style="margin:0; padding:6px; font-size:0.8rem;" required>
+          </div>
+        `;
+      }
+      html += `<div id="resumenMultiAppLive" style="margin-top:8px; padding-top:8px; border-top:1px solid #334155; font-size:0.78rem; color:#10b981; line-height:1.5;"></div>`;
+      box.innerHTML = html;
+      recalcularResumenMesas();
+    }
+
+    function recalcularResumenMesas() {
+      const apps = [...document.querySelectorAll('.mm-app')].map(e => e.value);
+      const niveles = [...document.querySelectorAll('.mm-nivel')].map(e => Number(e.value) || 0);
+      const manos = [...document.querySelectorAll('.mm-manos')].map(e => Number(e.value) || 0);
+      const netos = [...document.querySelectorAll('.mm-neto')].map(e => Number(e.value) || 0);
+      const porApp = {};
+      let totalManos = 0, totalPesosNeto = 0;
+
+      apps.forEach((appId, i) => {
+        const cfg = PLATAFORMAS_CFG.find(p => p.id === appId) || { id: appId, nombre: appId, unidad: '$' };
+        if (!porApp[appId]) porApp[appId] = { cfg, manos: 0, neto: 0, cajas: 0, detalles: [] };
+        porApp[appId].manos += manos[i];
+        porApp[appId].neto += netos[i];
+        if (niveles[i] > 0) porApp[appId].cajas += (netos[i] / niveles[i]);
+        porApp[appId].detalles.push(`M${i + 1}:${niveles[i]}/${manos[i]}m/${netos[i] >= 0 ? '+' : ''}${netos[i]}`);
+        totalManos += manos[i];
+        totalPesosNeto += cfg.unidad === 'pts' ? netos[i] * COTIZACION_PPP : netos[i];
+      });
+
+      const resEl = document.getElementById('resumenMultiAppLive');
+      if (resEl) {
+        const lineas = Object.values(porApp).map(g =>
+          `• <strong>${g.cfg.nombre}:</strong> ${g.manos} manos | Neto: <strong>${g.neto >= 0 ? '+' : ''}${fmtValorApp(g.neto, g.cfg.unidad)}</strong> (${g.cajas >= 0 ? '+' : ''}${g.cajas.toFixed(1)} cajas)`
+        );
+        lineas.push(`🌐 <strong>Total Sesión:</strong> ${totalManos} manos | Equivalente: <strong>${totalPesosNeto >= 0 ? '+' : ''}$${Math.round(totalPesosNeto).toLocaleString('es-AR')}</strong> (1pt=$${COTIZACION_PPP})`);
+        resEl.innerHTML = lineas.join('<br>');
+      }
+      return { porApp, totalManos, totalPesosNeto };
+    }
+    function extraerAppDeNotas(notas) {
+      const m = String(notas || '').match(/^\[([^\]]+)\]/);
+      return m ? m[1].trim() : null;
+    }
+
+    function actualizarVistaMultiApp() {
+      const cotEl = document.getElementById('cotizacionPppTxt');
+      if (cotEl) cotEl.innerText = COTIZACION_PPP.toLocaleString('es-AR');
+
+      const sesiones = Array.isArray(ultimasSesionesCache) ? ultimasSesionesCache : [];
+      const stats = {};
+      PLATAFORMAS_CFG.forEach(p => {
+        stats[p.id] = {
+          cfg: p,
+          banca: Number(p.bancaInicial) || 0,
+          neto: 0,
+          cajas: 0,
+          manos: 0,
+          serieLabels: ['Inicio'],
+          serieBanca: [Number(p.bancaInicial) || 0],
+          serieCajas: [0]
+        };
+      });
+
+      const globalLabels = ['Inicio'];
+      const globalBanca = [PLATAFORMAS_CFG.reduce((acc, p) => acc + (p.unidad === 'pts' ? (Number(p.bancaInicial) || 0) * COTIZACION_PPP : (Number(p.bancaInicial) || 0)), 0)];
+      const globalCajas =[0];
+      let cajasGlobalAcum = 0;
+
+      sesiones.forEach(s => {
+        const appTag = extraerAppDeNotas(s.notas);
+        const targetId = appTag && stats[appTag] ? appTag : (PLATAFORMAS_CFG.find(p => p.unidad === '$')?.id || PLATAFORMAS_CFG[0].id);
+        const st = stats[targetId];
+        const netoSes = Number(s.resultadoNeto) || 0;
+        const cajasSes = Number(s.resultadoCajas) || 0;
+        const manosSes = Number(s.manos) || 0;
+
+        if (appTag && stats[appTag]) {
+          st.banca += netoSes;
+          st.neto += netoSes;
+          st.cajas += cajasSes;
+          st.manos += manosSes;
+        } else {
+          st.banca = Number(s.bancaTotal) || (st.banca + netoSes);
+          st.neto += netoSes;
+          st.cajas += cajasSes;
+          st.manos += manosSes;
+        }
+
+        st.serieLabels.push(s.fecha || '');
+        st.serieBanca.push(st.banca);
+        st.serieCajas.push(st.cajas);
+
+        cajasGlobalAcum += cajasSes;
+        const bancaGlobalHoy = Object.values(stats).reduce((acc, item) => acc + (item.cfg.unidad === 'pts' ? item.banca * COTIZACION_PPP : item.banca), 0);
+        globalLabels.push(s.fecha || '');
+        globalBanca.push(bancaGlobalHoy);
+        globalCajas.push(cajasGlobalAcum);
+      });
+
+      const grid = document.getElementById('gridBancasApps');
+      if (grid) {
+        grid.innerHTML = Object.values(stats).map(st => {
+          const bb100 = st.manos > 0 ? ((st.cajas * 100) / (st.manos / 100)).toFixed(1) : '0.0';
+          const equivTxt = st.cfg.unidad === 'pts' ? `<div style="font-size:0.72rem; color:#fde68a; margin-top:2px;">≈ $${Math.round(st.banca * COTIZACION_PPP).toLocaleString('es-AR')} ARS</div>` : '';
+          return `
+            <div class="stat-box" style="text-align:left; border-left:3px solid ${st.cfg.unidad === 'pts' ? '#38bdf8' : '#10b981'};">
+              <div style="display:flex; justify-content:space-between; align-items:center;">
+                <span class="stat-label" style="color:#f8fafc; font-weight:bold;">${st.cfg.nombre} (${st.cfg.unidad})</span>
+                <button type="button" class="btn-edit" onclick="editarBancaInicialApp('${st.cfg.id}')" title="Editar banca inicial">✏️</button>
+              </div>
+              <div class="stat-val" style="font-size:1.15rem; margin:4px 0;">${fmtValorApp(st.banca, st.cfg.unidad)}</div>
+              ${equivTxt}
+              <div style="font-size:0.75rem; color:var(--muted); margin-top:4px;">
+                Neto: <strong style="color:${st.neto >= 0 ? '#10b981' : '#ef4444'};">${st.neto >= 0 ? '+' : ''}${fmtValorApp(st.neto, st.cfg.unidad)}</strong> |
+                Cajas: <strong>${st.cajas.toFixed(1)}</strong><br>
+                Manos: <strong>${st.manos.toLocaleString('es-AR')}</strong> |
+                Winrate: <strong style="color:${Number(bb100) >= 0 ? '#10b981' : '#ef4444'};">${bb100} bb/100</strong>
+              </div>
+            </div>
+          `;
+        }).join('');
+      }
+
+      const bancaGlobalFinal = globalBanca[globalBanca.length - 1] || 0;
+      const elGlobal = document.getElementById('bancaActual');
+      if (elGlobal && sesiones.some(s => extraerAppDeNotas(s.notas))) {
+        elGlobal.innerText = fmtMoney(bancaGlobalFinal);
+      }
+
+      const tabsEl = document.getElementById('tabsGraficaApps');
+      if (tabsEl) {
+        const opciones = [{ id: 'GLOBAL', label: '🌐 Global ($)' }, ...PLATAFORMAS_CFG.map(p => ({ id: p.id, label: `${p.nombre} (${p.unidad})` }))];
+        tabsEl.innerHTML = opciones.map(op => `
+          <button type="button" class="t-btn" style="${graficaAppActiva === op.id ? 'border-color:#38bdf8; background:rgba(56,189,248,0.18); color:#38bdf8; font-weight:bold;' : ''}" onclick="cambiarGraficaApp('${op.id}')">${op.label}</button>
+        `).join('');
+      }
+
+      if (typeof renderGrafico === 'function') {
+        if (graficaAppActiva === 'GLOBAL') {
+          renderGrafico(globalLabels, globalBanca, globalCajas);
+        } else if (stats[graficaAppActiva]) {
+          renderGrafico(stats[graficaAppActiva].serieLabels, stats[graficaAppActiva].serieBanca, stats[graficaAppActiva].serieCajas);
+        }
+      }
+    }
+
+    function cambiarGraficaApp(id) {
+      graficaAppActiva = id;
+      actualizarVistaMultiApp();
+    }
+
+    poblarSelectsPlataformas();
+    const formOriginal = document.getElementById('sessionForm');
+    const formClon = formOriginal.cloneNode(true);
+    formOriginal.parentNode.replaceChild(formClon, formOriginal);
+    poblarSelectsPlataformas();
+
+    formClon.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const btn = document.getElementById('btnGuardar');
+      const msg = document.getElementById('msg');
+      btn.disabled = true;
+      btn.innerText = 'Guardando en Drive...';
+
+      const fecha = document.getElementById('fecha').value;
+      const hora = document.getElementById('hora').value;
+      const duracion = document.getElementById('duracion').value + ':00';
+      const mesas = Number(document.getElementById('mesas').value);
+      const recargas = Number(document.getElementById('recargas').value) || 0;
+      const notasBase = document.getElementById('notas').value.trim();
+
+      const ultimasSes = ultimasSesionesCache[ultimasSesionesCache.length - 1];
+      let cajasPrevias = ultimasSes ? ultimasSes.cajasTotales : 0;
+      const filasParaEnviar = [];
+
+      if (mesas <= 1) {
+        const appId = document.getElementById('plataformaSingle').value;
+        const cfg = PLATAFORMAS_CFG.find(p => p.id === appId) || PLATAFORMAS_CFG[0];
+        const valorCaja = Number(document.getElementById('valorCaja').value);
+        const saldoFinal = Number(document.getElementById('saldoFinal').value);
+        const manos = Number(document.getElementById('manos').value);
+
+        const sesAppPrev = [...ultimasSesionesCache].reverse().find(s => extraerAppDeNotas(s.notas) === appId);
+        const saldoInicial = sesAppPrev ? Number(sesAppPrev.saldoFinal) : (Number(cfg.bancaInicial) || 0);
+        const resultadoNeto = saldoFinal - saldoInicial - recargas;
+        const resultadoCajas = valorCaja > 0 ? resultadoNeto / valorCaja : 0;
+        cajasPrevias += resultadoCajas;
+        const notasFinal = `[${appId}] ${notasBase}`.trim();
+
+        filasParaEnviar.push([
+          fecha, hora, duracion, 1, saldoInicial, recargas,
+          saldoFinal, resultadoNeto, resultadoCajas, cajasPrevias,
+          manos, notasFinal, valorCaja
+        ]);
+      } else {
+        const res = recalcularResumenMesas();
+        const grupos = Object.values(res.porApp);
+        grupos.forEach((g, idx) => {
+          const sesAppPrev = [...ultimasSesionesCache].reverse().find(s => extraerAppDeNotas(s.notas) === g.cfg.id);
+          const saldoInicial = sesAppPrev ? Number(sesAppPrev.saldoFinal) : (Number(g.cfg.bancaInicial) || 0);
+          const recApp = idx === 0 ? recargas : 0;
+          const saldoFinal = saldoInicial + g.neto + recApp;
+          const cajaProm = g.cajas !== 0 ? Math.abs(g.neto / g.cajas) : 1;
+          cajasPrevias += g.cajas;
+          const notasFinal = `[${g.cfg.id}] (${g.detalles.join(', ')}) ${notasBase}`.trim();
+
+          filasParaEnviar.push([
+            fecha, hora, duracion, g.detalles.length, saldoInicial, recApp,
+            saldoFinal, g.neto, g.cajas, cajasPrevias,
+            g.manos, notasFinal, Math.round(cajaProm * 100) / 100
+          ]);
+        });
+      }
+
+      try {
+        await apiFetch(`${SHEETS_API}/${spreadsheetId}/values/Sesiones!A:N:append?valueInputOption=USER_ENTERED`, {
+          method: 'POST',
+          body: JSON.stringify({ values: filasParaEnviar })
+        });
+        msg.innerText = `✅ Sesión guardada (${filasParaEnviar.length} registro/s por plataforma).`;
+        msg.style.color = '#10b981';
+        document.getElementById('saldoFinal').value = '';
+        document.getElementById('manos').value = '';
+        document.getElementById('notas').value = '';
+        document.getElementById('mesas').value = '1';
+        generarFilasMesas();
+        await cargarDatosDesdeSheet();
+      } catch (err) {
+        msg.innerText = '❌ Error al guardar en Drive: ' + err.message;
+        msg.style.color = '#ef4444';
+      }
+      btn.disabled = false;
+      btn.innerText = 'Guardar Sesión en mi Drive';
+    });
 
   </script>
 </body>
