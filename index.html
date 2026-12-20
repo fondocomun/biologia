@@ -166,19 +166,17 @@
       </div>
       <div class="progress-bar"><div id="progressFill" class="progress-fill">0%</div></div>
     </div>
-    <div class="card" id="multiBancaCard">
+        <div class="card" id="multiBancaCard">
       <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
         <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
           <h3 style="margin:0; font-size:0.95rem;">🏦 Bancas en Paralelo por Sala</h3>
-          <span style="background:#0f172a; border:1px solid #334155; padding:3px 8px; border-radius:6px; font-size:0.78rem; color:#fde68a;">
-            1 pt PPPoker = $<strong id="cotizacionPppTxt">308</strong>
-            <button type="button" class="btn-edit" onclick="editarCotizacionPpp()" title="Editar cotización del punto">✏️</button>
-          </span>
+          <div id="barraCotizacionesLive" style="display:flex; gap:6px; flex-wrap:wrap;"></div>
         </div>
-        <button type="button" class="btn-sec" style="font-size:0.76rem; padding:5px 9px;" onclick="agregarNuevaPlataforma()">➕ Nueva App / Sala</button>
+        <button type="button" class="btn-sec" style="font-size:0.76rem; padding:5px 9px;" onclick="agregarNuevaPlataforma()">➕ Nueva App / Moneda</button>
       </div>
       <div id="gridBancasApps" class="grid"></div>
     </div>
+
 
     <div id="adminPanel" class="card hidden">
       <h3 style="margin-top:0;">➕ Registrar Nueva Sesión</h3>
@@ -2006,44 +2004,81 @@
       }
     })();
     /* --- SISTEMA MULTI-APP EN PARALELO (PPPOKER PTS + CAP $ + OTRAS SALAS) --- */
-    let COTIZACION_PPP = Number(localStorage.getItem('poker_cotiz_ppp')) || 308;
+      let COTIZACIONES_MONEDA = JSON.parse(localStorage.getItem('poker_cotiz_monedas') || 'null') || {
+      ARS: 1,
+      pts: Number(localStorage.getItem('poker_cotiz_ppp')) || 308,
+      USD: 1200,
+      EUR: 1300
+    };
     let PLATAFORMAS_CFG = JSON.parse(localStorage.getItem('poker_plataformas_cfg') || 'null') || [
       { id: 'PPPoker', nombre: 'PPPoker', unidad: 'pts', bancaInicial: 0 },
-      { id: 'CAP', nombre: 'CAP', unidad: '$', bancaInicial: 0 }
+      { id: 'CAP', nombre: 'CAP', unidad: 'ARS', bancaInicial: 0 }
     ];
+    PLATAFORMAS_CFG.forEach(p => { if (p.unidad === '$') p.unidad = 'ARS'; });
     let graficaAppActiva = 'GLOBAL';
 
     function guardarCfgPlataformas() {
-      localStorage.setItem('poker_cotiz_ppp', String(COTIZACION_PPP));
+      localStorage.setItem('poker_cotiz_monedas', JSON.stringify(COTIZACIONES_MONEDA));
       localStorage.setItem('poker_plataformas_cfg', JSON.stringify(PLATAFORMAS_CFG));
+    }
+
+    function getCotizacion(unidad) {
+      if (!unidad || unidad === 'ARS' || unidad === '$') return 1;
+      return Number(COTIZACIONES_MONEDA[unidad]) || 1;
     }
 
     function fmtValorApp(val, unidad) {
       const n = Number(val) || 0;
       if (unidad === 'pts') return `${n.toLocaleString('es-AR', { maximumFractionDigits: 1 })} pts`;
-      return `$${Math.round(n).toLocaleString('es-AR')}`;
+      if (unidad === 'USD') return `US$ ${n.toLocaleString('es-AR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+      if (unidad === 'EUR') return `€ ${n.toLocaleString('es-AR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+      if (unidad === 'ARS' || unidad === '$') return `$${Math.round(n).toLocaleString('es-AR')}`;
+      return `${n.toLocaleString('es-AR', { maximumFractionDigits: 2 })} ${unidad}`;
     }
 
-    function editarCotizacionPpp() {
-      const ent = prompt('Cotización actual de 1 punto de PPPoker en pesos ($):', COTIZACION_PPP);
+    function editarCotizacionMoneda(unidad) {
+      const actual = getCotizacion(unidad);
+      const ent = prompt(`Cotización actual de 1 ${unidad} en Pesos Argentinos ($ ARS):`, actual);
       if (!ent) return;
       const num = Number(ent.replace(',', '.'));
       if (isNaN(num) || num <= 0) return alert('Ingresá un valor válido mayor a 0.');
-      COTIZACION_PPP = num;
+      COTIZACIONES_MONEDA[unidad] = num;
       guardarCfgPlataformas();
       actualizarVistaMultiApp();
     }
 
+    function cambiarMonedaApp(appId) {
+      const app = PLATAFORMAS_CFG.find(p => p.id === appId);
+      if (!app) return;
+      const nueva = prompt(`Moneda para ${app.nombre} (escribí: ARS, USD, pts, EUR u otra):`, app.unidad);
+      if (!nueva || !nueva.trim()) return;
+      const u = nueva.trim() === '$' ? 'ARS' : nueva.trim();
+      app.unidad = u;
+      if (u !== 'ARS' && !COTIZACIONES_MONEDA[u]) {
+        const cot = Number(prompt(`¿Cuántos pesos ($ ARS) vale 1 ${u} hoy?`, '1200')) || 1;
+        COTIZACIONES_MONEDA[u] = cot;
+      }
+      guardarCfgPlataformas();
+      poblarSelectsPlataformas();
+      actualizarVistaMultiApp();
+    }
+
     function agregarNuevaPlataforma() {
-      const nombre = prompt('Nombre de la nueva plataforma/app (ej: GGPoker, Casino Club, WPT):');
+      const nombre = prompt('Nombre de la nueva plataforma/app (ej: GGPoker, PokerStars, WPT):');
       if (!nombre || !nombre.trim()) return;
       const nomClean = nombre.trim();
       if (PLATAFORMAS_CFG.some(p => p.nombre.toLowerCase() === nomClean.toLowerCase())) {
         return alert('Esa plataforma ya existe.');
       }
-      const esPts = confirm('¿Esta plataforma funciona en PUNTOS (pts)?\n\nAceptar = Puntos (pts)\nCancelar = Pesos ($)');
-      const bIni = Number(prompt(`Banca inicial en ${nomClean} (${esPts ? 'pts' : '$'}):`, '0')) || 0;
-      PLATAFORMAS_CFG.push({ id: nomClean, nombre: nomClean, unidad: esPts ? 'pts' : '$', bancaInicial: bIni });
+      const monRaw = prompt(`¿Qué moneda usa ${nomClean}? (escribí: USD, ARS, pts, EUR u otra):`, 'USD');
+      if (!monRaw || !monRaw.trim()) return;
+      const unidad = monRaw.trim() === '$' ? 'ARS' : monRaw.trim();
+      if (unidad !== 'ARS' && !COTIZACIONES_MONEDA[unidad]) {
+        const cot = Number(prompt(`¿Cuántos pesos ($ ARS) vale 1 ${unidad} hoy?`, '1200')) || 1;
+        COTIZACIONES_MONEDA[unidad] = cot;
+      }
+      const bIni = Number(prompt(`Banca inicial en ${nomClean} (${unidad}):`, '0')) || 0;
+      PLATAFORMAS_CFG.push({ id: nomClean, nombre: nomClean, unidad, bancaInicial: bIni });
       guardarCfgPlataformas();
       poblarSelectsPlataformas();
       actualizarVistaMultiApp();
@@ -2060,6 +2095,7 @@
       guardarCfgPlataformas();
       actualizarVistaMultiApp();
     }
+
 
     function poblarSelectsPlataformas() {
       const selSingle = document.getElementById('plataformaSingle');
@@ -2120,7 +2156,7 @@
       recalcularResumenMesas();
     }
 
-    function recalcularResumenMesas() {
+        function recalcularResumenMesas() {
       const apps = [...document.querySelectorAll('.mm-app')].map(e => e.value);
       const niveles = [...document.querySelectorAll('.mm-nivel')].map(e => Number(e.value) || 0);
       const manos = [...document.querySelectorAll('.mm-manos')].map(e => Number(e.value) || 0);
@@ -2129,14 +2165,14 @@
       let totalManos = 0, totalPesosNeto = 0;
 
       apps.forEach((appId, i) => {
-        const cfg = PLATAFORMAS_CFG.find(p => p.id === appId) || { id: appId, nombre: appId, unidad: '$' };
+        const cfg = PLATAFORMAS_CFG.find(p => p.id === appId) || { id: appId, nombre: appId, unidad: 'ARS' };
         if (!porApp[appId]) porApp[appId] = { cfg, manos: 0, neto: 0, cajas: 0, detalles: [] };
         porApp[appId].manos += manos[i];
         porApp[appId].neto += netos[i];
         if (niveles[i] > 0) porApp[appId].cajas += (netos[i] / niveles[i]);
         porApp[appId].detalles.push(`M${i + 1}:${niveles[i]}/${manos[i]}m/${netos[i] >= 0 ? '+' : ''}${netos[i]}`);
         totalManos += manos[i];
-        totalPesosNeto += cfg.unidad === 'pts' ? netos[i] * COTIZACION_PPP : netos[i];
+        totalPesosNeto += netos[i] * getCotizacion(cfg.unidad);
       });
 
       const resEl = document.getElementById('resumenMultiAppLive');
@@ -2144,19 +2180,29 @@
         const lineas = Object.values(porApp).map(g =>
           `• <strong>${g.cfg.nombre}:</strong> ${g.manos} manos | Neto: <strong>${g.neto >= 0 ? '+' : ''}${fmtValorApp(g.neto, g.cfg.unidad)}</strong> (${g.cajas >= 0 ? '+' : ''}${g.cajas.toFixed(1)} cajas)`
         );
-        lineas.push(`🌐 <strong>Total Sesión:</strong> ${totalManos} manos | Equivalente: <strong>${totalPesosNeto >= 0 ? '+' : ''}$${Math.round(totalPesosNeto).toLocaleString('es-AR')}</strong> (1pt=$${COTIZACION_PPP})`);
+        lineas.push(`🌐 <strong>Total Sesión:</strong> ${totalManos} manos | Equivalente: <strong>${totalPesosNeto >= 0 ? '+' : ''}$${Math.round(totalPesosNeto).toLocaleString('es-AR')} ARS</strong>`);
         resEl.innerHTML = lineas.join('<br>');
       }
       return { porApp, totalManos, totalPesosNeto };
     }
+
     function extraerAppDeNotas(notas) {
       const m = String(notas || '').match(/^\[([^\]]+)\]/);
       return m ? m[1].trim() : null;
     }
 
-    function actualizarVistaMultiApp() {
-      const cotEl = document.getElementById('cotizacionPppTxt');
-      if (cotEl) cotEl.innerText = COTIZACION_PPP.toLocaleString('es-AR');
+
+       function actualizarVistaMultiApp() {
+      const barraCot = document.getElementById('barraCotizacionesLive');
+      if (barraCot) {
+        const monedasUsadas = [...new Set(PLATAFORMAS_CFG.map(p => p.unidad).filter(u => u && u !== 'ARS'))];
+        barraCot.innerHTML = monedasUsadas.map(u => `
+          <span style="background:#0f172a; border:1px solid #334155; padding:3px 8px; border-radius:6px; font-size:0.78rem; color:#fde68a;">
+            1 ${u} = $<strong>${getCotizacion(u).toLocaleString('es-AR')}</strong>
+            <button type="button" class="btn-edit" onclick="editarCotizacionMoneda('${u}')" title="Editar cotización de ${u}">✏️</button>
+          </span>
+        `).join('');
+      }
 
       const sesiones = Array.isArray(ultimasSesionesCache) ? ultimasSesionesCache : [];
       const stats = {};
@@ -2174,13 +2220,13 @@
       });
 
       const globalLabels = ['Inicio'];
-      const globalBanca = [PLATAFORMAS_CFG.reduce((acc, p) => acc + (p.unidad === 'pts' ? (Number(p.bancaInicial) || 0) * COTIZACION_PPP : (Number(p.bancaInicial) || 0)), 0)];
-      const globalCajas =[0];
+      const globalBanca = [PLATAFORMAS_CFG.reduce((acc, p) => acc + (Number(p.bancaInicial) || 0) * getCotizacion(p.unidad), 0)];
+      const globalCajas = new Array(1).fill(0);
       let cajasGlobalAcum = 0;
 
       sesiones.forEach(s => {
         const appTag = extraerAppDeNotas(s.notas);
-        const targetId = appTag && stats[appTag] ? appTag : (PLATAFORMAS_CFG.find(p => p.unidad === '$')?.id || PLATAFORMAS_CFG[0].id);
+        const targetId = appTag && stats[appTag] ? appTag : (PLATAFORMAS_CFG.find(p => p.unidad === 'ARS')?.id || PLATAFORMAS_CFG[0].id);
         const st = stats[targetId];
         const netoSes = Number(s.resultadoNeto) || 0;
         const cajasSes = Number(s.resultadoCajas) || 0;
@@ -2203,7 +2249,7 @@
         st.serieCajas.push(st.cajas);
 
         cajasGlobalAcum += cajasSes;
-        const bancaGlobalHoy = Object.values(stats).reduce((acc, item) => acc + (item.cfg.unidad === 'pts' ? item.banca * COTIZACION_PPP : item.banca), 0);
+        const bancaGlobalHoy = Object.values(stats).reduce((acc, item) => acc + item.banca * getCotizacion(item.cfg.unidad), 0);
         globalLabels.push(s.fecha || '');
         globalBanca.push(bancaGlobalHoy);
         globalCajas.push(cajasGlobalAcum);
@@ -2213,12 +2259,16 @@
       if (grid) {
         grid.innerHTML = Object.values(stats).map(st => {
           const bb100 = st.manos > 0 ? ((st.cajas * 100) / (st.manos / 100)).toFixed(1) : '0.0';
-          const equivTxt = st.cfg.unidad === 'pts' ? `<div style="font-size:0.72rem; color:#fde68a; margin-top:2px;">≈ $${Math.round(st.banca * COTIZACION_PPP).toLocaleString('es-AR')} ARS</div>` : '';
+          const esExtranjera = st.cfg.unidad && st.cfg.unidad !== 'ARS';
+          const equivTxt = esExtranjera ? `<div style="font-size:0.72rem; color:#fde68a; margin-top:2px;">≈ $${Math.round(st.banca * getCotizacion(st.cfg.unidad)).toLocaleString('es-AR')} ARS</div>` : '';
           return `
-            <div class="stat-box" style="text-align:left; border-left:3px solid ${st.cfg.unidad === 'pts' ? '#38bdf8' : '#10b981'};">
+            <div class="stat-box" style="text-align:left; border-left:3px solid ${esExtranjera ? '#38bdf8' : '#10b981'};">
               <div style="display:flex; justify-content:space-between; align-items:center;">
                 <span class="stat-label" style="color:#f8fafc; font-weight:bold;">${st.cfg.nombre} (${st.cfg.unidad})</span>
-                <button type="button" class="btn-edit" onclick="editarBancaInicialApp('${st.cfg.id}')" title="Editar banca inicial">✏️</button>
+                <div style="display:flex; gap:4px;">
+                  <button type="button" class="btn-edit" onclick="cambiarMonedaApp('${st.cfg.id}')" title="Cambiar moneda (ARS, USD, pts...)">💱</button>
+                  <button type="button" class="btn-edit" onclick="editarBancaInicialApp('${st.cfg.id}')" title="Editar banca inicial">✏️</button>
+                </div>
               </div>
               <div class="stat-val" style="font-size:1.15rem; margin:4px 0;">${fmtValorApp(st.banca, st.cfg.unidad)}</div>
               ${equivTxt}
@@ -2241,7 +2291,7 @@
 
       const tabsEl = document.getElementById('tabsGraficaApps');
       if (tabsEl) {
-        const opciones = [{ id: 'GLOBAL', label: '🌐 Global ($)' }, ...PLATAFORMAS_CFG.map(p => ({ id: p.id, label: `${p.nombre} (${p.unidad})` }))];
+        const opciones = [{ id: 'GLOBAL', label: '🌐 Global (ARS)' }, ...PLATAFORMAS_CFG.map(p => ({ id: p.id, label: `${p.nombre} (${p.unidad})` }))];
         tabsEl.innerHTML = opciones.map(op => `
           <button type="button" class="t-btn" style="${graficaAppActiva === op.id ? 'border-color:#38bdf8; background:rgba(56,189,248,0.18); color:#38bdf8; font-weight:bold;' : ''}" onclick="cambiarGraficaApp('${op.id}')">${op.label}</button>
         `).join('');
@@ -2255,6 +2305,7 @@
         }
       }
     }
+
 
     function cambiarGraficaApp(id) {
       graficaAppActiva = id;
