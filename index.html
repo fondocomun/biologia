@@ -979,6 +979,10 @@
         { id: 'SQZ_BTN', label: 'BTN Squeeze (IP)' }, { id: 'SQZ_SB', label: 'SB Squeeze (OOP)' },
         { id: 'SQZ_BB', label: 'BB Squeeze (OOP)', full: true }
       ]},
+            { grupo: '🛡️ VS SQUEEZE', tipo: '4bet', items: [
+        { id: 'VS_SQZ_OR', label: 'Como Open Raiser' }, { id: 'VS_SQZ_CALLER', label: 'Como Cold Caller (BTN/CO)' }
+      ]},
+
       { grupo: '❄️ COLD 4-BET', tipo: 'spec', items: [
         { id: 'C4B_IP', label: 'Cold 4B IP (CO/BTN)' }, { id: 'C4B_OOP', label: 'Cold 4B OOP (SB/BB)' }
       ]},
@@ -1050,6 +1054,9 @@
             SQZ_BTN: { titulo: '⚡ BTN Squeeze (IP vs Open + Caller)', sizing: 'Sizing: 11bb - 12.5bb (3.5x + 1x por caller)', desc: 'Rojo/Verde = Squeeze Valor | Ámbar = Squeeze Bluff | Azul = Overcall IP.', tip: 'Con posición podés pagar amplio (Azul) con pares/suited y squeezear valor fuerte + bloqueadores.', rangos: { push: ['AA','KK','QQ','AKs','AKo'], call4b: ['JJ','TT','AQs','AJs','KQs','AQo'], fold4b: ['A5s','A4s','ATs','KJs','QJs','AJo','KQo'], call: ['99','88','77','66','55','44','33','22','A9s','A8s','KTs','QTs','JTs','T9s','98s','87s'] } },
       SQZ_SB: { titulo: '⚡ SB Squeeze (OOP vs Open + Caller)', sizing: 'Sizing: 13bb - 15bb (4.5x + 1.5x por caller)', desc: 'Estrategia Squeeze o Fold desde SB (0% Overcall).', tip: 'Nunca pagues en SB dejando que BB cierre barato. Squeezeá un rango lineal/polarizado fuerte y foldeá el resto.', rangos: { push: ['AA','KK','QQ','JJ','AKs','AKo'], call4b: ['TT','99','AQs','AJs','KQs','AQo'], fold4b: ['A5s','A4s','ATs','KJs','QJs','KTs','AJo','KQo'], call: [] } },
       SQZ_BB: { titulo: '⚡ BB Squeeze (OOP vs Open + Caller)', sizing: 'Sizing: 13.5bb - 15.5bb', desc: 'Rojo/Verde = Squeeze Valor | Ámbar = Squeeze Bluff | Azul = Overcall por Pot Odds.', tip: 'Tenés excelentes odds para overcallear manos que conectan fuerte y squeezeás valor extremo + bloqueadores.', rangos: { push: ['AA','KK','QQ','JJ','AKs','AKo'], call4b: ['TT','AQs','AJs','KQs','AQo'], fold4b: ['A5s','A4s','A3s','K9s','Q9s','J9s','AJo','KQo'], call: ['99','88','77','66','55','44','33','22','ATs','A9s','A8s','A7s','A6s','A2s','KJs','KTs','QJs','QTs','JTs','T9s','98s','87s','76s','65s'] } },
+            VS_SQZ_OR: { titulo: '🛡️ Defensa VS Squeeze (Sos el Open Raiser)', sizing: '4-Bet: 2.2x IP / 2.5x OOP (o Push 100bb)', desc: 'Morado = 4B->Call Push | Rosa = 4B Bluff->Fold | Azul = Call Squeeze.', tip: 'Contra un Squeeze grande (12-15bb) foldeá pares chicos (22-77) y offsuit medias (AJo, KQo). Defendé valor fuerte + bloqueadores A5s/A4s.', rangos: { call4b: ['AA','KK','QQ','AKs','AKo'], fold4b: ['A5s','A4s'], call: ['JJ','TT','99','AQs','AJs','KQs','QJs'] } },
+      VS_SQZ_CALLER: { titulo: '🛡️ Defensa VS Squeeze (Sos el Cold Caller en BTN/CO)', sizing: 'Call al Squeeze o Fold (0% 4-Bet)', desc: 'Azul = Call IP al Squeeze | Morado = Trampa ocasional (AA/KK) si hiciste slowplay.', tip: 'Al haber hecho Cold Call antes, tu rango está capeado. Pagá IP con pares medios/altos y broadways suited fuertes; foldeá offsuit dominadas.', rangos: { call4b: ['AA','KK'], call: ['JJ','TT','99','88','AQs','AJs','ATs','KQs','KJs','QJs','JTs'], fold4b: [] } },
+
       C4B_IP: { titulo: '❄️ Cold 4-Bet IP (CO / BTN vs Open + 3-Bet)', sizing: 'Sizing: 2.2x el 3-Bet (ej. 22bb - 24bb)', desc: 'Morado = Cold 4B -> Call Push | Rosa = Cold 4B -> Fold vs Push | Azul = Cold Call.', tip: 'Rango muy estrecho y polarizado. Con QQ/JJ podés hacer Cold Call ocasional en BTN.', rangos: { call4b: ['AA','KK','AKs','AKo'], fold4b: ['A5s','A4s','KQs'], call: ['QQ','JJ','AQs'] } },
       C4B_OOP: { titulo: '❄️ Cold 4-Bet OOP (SB / BB vs Open + 3-Bet)', sizing: 'Sizing: 2.5x el 3-Bet (ej. 24bb - 26bb)', desc: 'Morado = Cold 4B -> Call Push | Rosa = Cold 4B -> Fold vs Push (0% Cold Call).', tip: 'Sin posición no hagas Cold Call a un 3-Bet. Jugá Cold 4-Bet o Fold con valor extremo + bloqueadores al As.', rangos: { call4b: ['AA','KK','QQ','AKs','AKo'], fold4b: ['A5s','A4s','AQs'], call: [] } },
       SHORT_ISO: { titulo: '🩳 Open / Iso vs Short-Stack (25bb - 40bb)', sizing: 'Sizing: 2.2bb Open / 3.5bb Iso', desc: 'Rojo = Open/Iso dispuesto a pagar Push | Azul = Open -> Fold vs Push.', tip: 'Contra stacks cortos (25-40bb) en PPPoker, bajá el valor de conectores chicos (54s, 22) y subí manos de cartas altas (ATo+, KJo+, 77+).', rangos: { push: ['AA','KK','QQ','JJ','TT','99','88','77','AKs','AQs','AJs','ATs','KQs','KJs','QJs','AKo','AQo','AJo','ATo','KQo'], fold4b: ['66','55','A9s','A8s','A7s','A5s','KTs','QTs','JTs','T9s','KJo','QJo'], call: [] } },
@@ -1059,7 +1066,7 @@
     };
 
 
-    let rangosGuardados = JSON.parse(localStorage.getItem('poker_rangos_v7') || 'null') || construirRangosIniciales();
+    let rangosGuardados = JSON.parse(localStorage.getItem('poker_rangos_v8') || 'null') || construirRangosIniciales();
 
     function construirRangosIniciales() {
       const res = {};
@@ -1124,7 +1131,7 @@
     function resetRangosDefault() {
       if (!confirm('¿Restablecer todas las tablas y frecuencias a los valores por defecto?')) return;
       rangosGuardados = construirRangosIniciales();
-      localStorage.setItem('poker_rangos_v7', JSON.stringify(rangosGuardados));
+      localStorage.setItem('poker_rangos_v8', JSON.stringify(rangosGuardados));
       renderMatrizRangos();
     }
 
@@ -1196,7 +1203,7 @@
             const fSel = Number(document.getElementById('pincelFreq').value) || 100;
             if (pincelActual === 'fold') delete rangosGuardados[spotActual][mano];
             else rangosGuardados[spotActual][mano] = { a: pincelActual, f: fSel };
-            localStorage.setItem('poker_rangos_v7', JSON.stringify(rangosGuardados));
+            localStorage.setItem('poker_rangos_v8', JSON.stringify(rangosGuardados));
             renderMatrizRangos();
           };
           grid.appendChild(cell);
