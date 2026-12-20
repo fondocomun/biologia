@@ -330,15 +330,37 @@
       <div class="chart-box"><canvas id="bankrollChart"></canvas></div>
     </div>
 
-    <div class="card" style="overflow-x:auto;">
-      <h3 style="margin-top:0;">📋 Historial de Sesiones</h3>
-      <table>
-        <thead>
-          <tr><th>Fecha</th><th>Mesas</th><th>Saldo Inicial</th><th>Recargas</th><th>Saldo Final</th><th>Neto ($)</th><th>Cajas</th><th>Cajas Tot.</th><th>Manos</th><th>Notas</th></tr>
-        </thead>
-        <tbody id="tablaSesiones"></tbody>
-      </table>
+       <div class="card">
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
+        <h3 style="margin:0;">📋 Historial de Sesiones <span id="contadorSesionesBadge" style="font-size:0.75rem; color:var(--muted); font-weight:normal;"></span></h3>
+        <div style="display:flex; gap:6px; flex-wrap:wrap; align-items:center;">
+          <select id="filtroHistorialApp" onchange="filtrarTablaHistorial()" style="margin:0; padding:4px 8px; font-size:0.78rem; width:auto;">
+            <option value="ALL">Todas las salas</option>
+          </select>
+          <button type="button" id="btnVerTodasSesiones" class="btn-sec" style="font-size:0.75rem; padding:4px 9px;" onclick="toggleVerTodasSesiones()">Ver todas</button>
+        </div>
+      </div>
+      <div id="tablaScrollWrap" style="max-height: 340px; overflow-y: auto; border: 1px solid #334155; border-radius: 8px;">
+        <table style="margin:0;">
+          <thead style="position: sticky; top: 0; background: #0f172a; z-index: 2;">
+            <tr>
+              <th>Fecha</th>
+              <th>Mesas</th>
+              <th>Saldo Inicial</th>
+              <th>Recargas</th>
+              <th>Saldo Final</th>
+              <th>Neto</th>
+              <th>Cajas</th>
+              <th>Cajas Tot.</th>
+              <th>Manos</th>
+              <th>Sala / Notas</th>
+            </tr>
+          </thead>
+          <tbody id="tablaSesiones"></tbody>
+        </table>
+      </div>
     </div>
+
   </div>
 
   <div id="floatingWidget" class="float-widget hidden">
@@ -682,6 +704,7 @@
       renderGrafico(labels, dataBanca, dataCajas);
       dibujarEstiloPT4(sesiones);
             actualizarVistaMultiApp();
+      filtrarTablaHistorial();
 
     }
     async function editarMeta() {
@@ -2397,6 +2420,67 @@
       btn.disabled = false;
       btn.innerText = 'Guardar Sesión en mi Drive';
     });
+    /* --- ESTÉTICA Y FILTRO COMPACTO PARA HISTORIAL DE SESIONES --- */
+    let mostrarTodasLasSesiones = false;
+
+    function toggleVerTodasSesiones() {
+      mostrarTodasLasSesiones = !mostrarTodasLasSesiones;
+      const btn = document.getElementById('btnVerTodasSesiones');
+      if (btn) btn.innerText = mostrarTodasLasSesiones ? 'Mostrar últimas 10' : 'Ver todas';
+      filtrarTablaHistorial();
+    }
+
+    function filtrarTablaHistorial() {
+      const sel = document.getElementById('filtroHistorialApp');
+      const tbody = document.getElementById('tablaSesiones');
+      const badge = document.getElementById('contadorSesionesBadge');
+      if (!tbody) return;
+
+      if (sel) {
+        const valActual = sel.value;
+        const opts = ['<option value="ALL">Todas las salas</option>'].concat(
+          PLATAFORMAS_CFG.map(p => `<option value="${p.id}">${p.nombre} (${p.unidad})</option>`)
+        );
+        sel.innerHTML = opts.join('');
+        if ([...sel.options].some(o => o.value === valActual)) sel.value = valActual;
+      }
+
+      const filtro = sel ? sel.value : 'ALL';
+      const todas = Array.isArray(ultimasSesionesCache) ? [...ultimasSesionesCache].reverse() : [];
+      const filtradas = filtro === 'ALL'
+        ? todas
+        : todas.filter(s => (extraerAppDeNotas(s.notas) || 'CAP') === filtro);
+
+      const visibles = mostrarTodasLasSesiones ? filtradas : filtradas.slice(0, 10);
+      if (badge) badge.innerText = `(Mostrando ${visibles.length} de ${filtradas.length})`;
+
+      tbody.innerHTML = visibles.map(s => {
+        const appTag = extraerAppDeNotas(s.notas);
+        const cfg = PLATAFORMAS_CFG.find(p => p.id === appTag);
+        const unidad = cfg ? cfg.unidad : 'ARS';
+        const notaLimpia = String(s.notas || '').replace(/^\[[^\]]+\]\s*/, '');
+        const tagHtml = appTag
+          ? `<span style="background:${unidad === 'pts' ? 'rgba(56,189,248,0.18)' : 'rgba(16,185,129,0.18)'}; color:${unidad === 'pts' ? '#38bdf8' : '#10b981'}; padding:2px 6px; border-radius:4px; font-size:0.72rem; font-weight:bold; margin-right:5px;">${appTag}</span>`
+          : '';
+        const neto = Number(s.resultadoNeto) || 0;
+        const cajas = Number(s.resultadoCajas) || 0;
+
+        return `
+          <tr>
+            <td>${s.fecha || ''}</td>
+            <td>${s.mesas || 1}</td>
+            <td>${fmtValorApp(s.saldoInicial, unidad)}</td>
+            <td>${fmtValorApp(s.recargas, unidad)}</td>
+            <td>${fmtValorApp(s.saldoFinal, unidad)}</td>
+            <td style="color:${neto >= 0 ? '#10b981' : '#ef4444'}; font-weight:bold;">${neto >= 0 ? '+' : ''}${fmtValorApp(neto, unidad)}</td>
+            <td style="color:${cajas >= 0 ? '#10b981' : '#ef4444'};">${cajas >= 0 ? '+' : ''}${cajas.toFixed(1)}</td>
+            <td>${(Number(s.cajasTotales) || 0).toFixed(1)}</td>
+            <td>${(Number(s.manos) || 0).toLocaleString('es-AR')}</td>
+            <td style="text-align:left;">${tagHtml}${notaLimpia}</td>
+          </tr>
+        `;
+      }).join('');
+    }
 
   </script>
 </body>
