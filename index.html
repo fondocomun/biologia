@@ -145,6 +145,7 @@
         <button class="btn-sec" onclick="toggleFloatChart()">📈 Gráfica PT4</button>   
         <button class="btn-sec" onclick="toggleAcademia()">🎓 Academia</button>
         <button class="btn-sec" onclick="toggleFloatCalc()">🧮 Calc</button>
+        <button class="btn-sec" onclick="toggleFloatRng()">🎲 RNG</button>
         <button class="btn-sec" onclick="toggleRangos()">🃏 Tablas Preflop</button>
         <button class="btn-sec" onclick="toggleAnalizador()">🔍 Analizador Mano</button>
         <button class="btn-sec" onclick="toggleAdmin()">➕ Cargar Sesión</button>
@@ -372,6 +373,25 @@
       </div>
 
       <div id="fCalcRes" style="margin-top:8px; background:#1e293b; border:1px solid #334155; border-radius:8px; padding:9px; font-size:0.83rem; line-height:1.45;"></div>
+    </div>
+  </div>
+  <div id="floatingRngWidget" class="float-widget hidden" style="width: 240px; right: 20px; bottom: 380px;">
+    <div id="floatRngHeader" class="float-header">
+      <span>⠿ 🎲 Randomizer (RNG)</span>
+      <div style="display:flex; gap:6px; align-items:center;">
+        <button type="button" class="btn-edit" onclick="window.open(location.pathname + '?rng=1', 'RngPoker', 'width=260,height=260,resizable=yes,scrollbars=no')" title="Abrir ventana compacta">↗️</button>
+        <button class="float-close" id="btnCloseRng" onclick="toggleFloatRng()">✕</button>
+      </div>
+    </div>
+    <div class="float-body" style="text-align:center;">
+      <div id="fRngNum" style="font-size:2.6rem; font-weight:900; color:#38bdf8; line-height:1.1; margin:4px 0;">50</div>
+      <div id="fRngSub" style="font-size:0.75rem; color:var(--muted); margin-bottom:10px;">≤ Frecuencia = Ejecutar Acción</div>
+      <button type="button" class="btn-main" style="width:100%; padding:9px; font-size:0.9rem; margin-bottom:8px;" onclick="tirarFloatRng()">🎲 Tirar (Espacio)</button>
+      <div style="display:grid; grid-template-columns: repeat(3, 1fr); gap:4px;">
+        <button type="button" class="t-btn" onclick="tirarFloatRng(25)">25%</button>
+        <button type="button" class="t-btn" onclick="tirarFloatRng(50)">50%</button>
+        <button type="button" class="t-btn" onclick="tirarFloatRng(75)">75%</button>
+      </div>
     </div>
   </div>
 
@@ -1872,6 +1892,96 @@
         ` : ''}
       `;
     }
+    const toggleFloatRng = () => {
+      document.getElementById('floatingRngWidget').classList.toggle('hidden');
+      tirarFloatRng();
+    };
+
+    function tirarFloatRng(freqTest = null) {
+      const n = Math.floor(Math.random() * 100) + 1;
+      const numEl = document.getElementById('fRngNum');
+      const subEl = document.getElementById('fRngSub');
+      if (!numEl) return;
+
+      numEl.innerText = n;
+      if (freqTest !== null) {
+        const ok = n <= freqTest;
+        numEl.style.color = ok ? '#10b981' : '#ef4444';
+        subEl.innerHTML = `Freq <strong>${freqTest}%</strong>: <strong style="color:${ok ? '#10b981' : '#ef4444'};">${ok ? '✅ SÍ (Ejecutar)' : '❌ NO (Pasar/Fold)'}</strong>`;
+      } else {
+        numEl.style.color = n <= 50 ? '#10b981' : '#38bdf8';
+        subEl.innerText = '≤ Frecuencia = Ejecutar Acción';
+      }
+    }
+
+    document.addEventListener('keydown', (e) => {
+      const w = document.getElementById('floatingRngWidget');
+      if (e.code === 'Space' && w && !w.classList.contains('hidden') && !['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement.tagName)) {
+        e.preventDefault();
+        tirarFloatRng();
+      }
+    });
+
+    (function habilitarArrastreRng() {
+      const box = document.getElementById('floatingRngWidget');
+      const handle = document.getElementById('floatRngHeader');
+      if (!box || !handle) return;
+      let arrastrando = false, inicioX = 0, inicioY = 0, posX = 0, posY = 0;
+
+      handle.addEventListener('pointerdown', (e) => {
+        if (e.target.tagName === 'BUTTON') return;
+        arrastrando = true;
+        const rect = box.getBoundingClientRect();
+        box.style.bottom = 'auto';
+        box.style.right = 'auto';
+        box.style.left = rect.left + 'px';
+        box.style.top = rect.top + 'px';
+        inicioX = e.clientX;
+        inicioY = e.clientY;
+        posX = rect.left;
+        posY = rect.top;
+        handle.setPointerCapture(e.pointerId);
+      });
+
+      handle.addEventListener('pointermove', (e) => {
+        if (!arrastrando) return;
+        const dx = e.clientX - inicioX;
+        const dy = e.clientY - inicioY;
+        const maxX = window.innerWidth - box.offsetWidth;
+        const maxY = window.innerHeight - box.offsetHeight;
+        box.style.left = Math.max(0, Math.min(maxX, posX + dx)) + 'px';
+        box.style.top = Math.max(0, Math.min(maxY, posY + dy)) + 'px';
+      });
+
+      handle.addEventListener('pointerup', () => { arrastrando = false; });
+    })();
+
+    (function verificarModoSoloRng() {
+      if (new URLSearchParams(window.location.search).get('rng') === '1') {
+        document.title = 'RNG Poker';
+        document.body.style.margin = '0';
+        document.body.style.padding = '0';
+        document.body.style.overflow = 'hidden';
+        ['loginScreen', 'setupScreen', 'appContent', 'floatingWidget', 'floatingCalcWidget'].forEach(id => {
+          const el = document.getElementById(id);
+          if (el) el.classList.add('hidden');
+        });
+        const rng = document.getElementById('floatingRngWidget');
+        const btnClose = document.getElementById('btnCloseRng');
+        if (btnClose) btnClose.classList.add('hidden');
+        if (rng) {
+          rng.classList.remove('hidden');
+          rng.style.position = 'fixed';
+          rng.style.top = '0';
+          rng.style.left = '0';
+          rng.style.width = '100vw';
+          rng.style.height = '100vh';
+          rng.style.borderRadius = '0';
+          rng.style.border = 'none';
+        }
+        tirarFloatRng();
+      }
+    })();
 
   </script>
 </body>
